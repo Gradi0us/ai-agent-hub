@@ -56,6 +56,7 @@ export class Store {
     }
     if (r.title) { s.title = r.title; this.adapterTitled.add(sid); }
     if (r.model) s.model = r.model;
+    if (r.effort) s.effort = r.effort;
     if (r.startedAt && r.startedAt < s.startedAt) s.startedAt = r.startedAt;
     if (r.resumeCommand) s.resumeCommand = r.resumeCommand;
 

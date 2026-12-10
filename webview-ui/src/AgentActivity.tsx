@@ -7,6 +7,11 @@ import { AGENT_COLOR, cx, modelLabel, relTime } from './util';
 
 const ROW_LIMIT = 4;
 
+function effortLabel(effort?: string): string {
+  if (!effort) return '—';
+  return effort.charAt(0).toUpperCase() + effort.slice(1).toLowerCase();
+}
+
 export default function AgentActivity({ sessions, events, sessionEvents, now, projects = [] }: {
   sessions: Session[];
   projects?: Project[];
@@ -41,15 +46,16 @@ export default function AgentActivity({ sessions, events, sessionEvents, now, pr
             const task = event?.summary || session.title || t('untitled');
             const waiting = session.status === 'waiting';
             return (
-              <li key={session.id} className="agent-activity-row">
+              <li key={session.id} className={cx('agent-activity-row', waiting && 'is-waiting')}>
+                <span className="agent-activity-bar" aria-hidden="true"
+                  style={{ ['--activity-color' as string]: waiting ? 'var(--c-waiting)' : AGENT_COLOR[session.agent] }} />
                 <AgentBadge agent={session.agent} />
                 <span className="agent-activity-model" title={session.model ?? ''}>{modelLabel(session.model) || t('agentDefaultModel')}</span>
                 <span className="agent-activity-project ellipsis" title={projectName.get(session.projectId) ?? ''}>{projectName.get(session.projectId) ?? '—'}</span>
-                <span className="sr-only">{t(waiting ? 'waitingShort' : 'running')}</span>
-                <span className={cx('agent-activity-bar', waiting && 'is-waiting')} aria-hidden="true"
-                  style={{ ['--activity-color' as string]: waiting ? 'var(--c-waiting)' : AGENT_COLOR[session.agent] }} />
-                <span className="ellipsis" title={task}>{task}</span>
-                <span className="muted small agent-activity-time">· {relTime(event?.at ?? session.lastEventAt, now)}</span>
+                <span className="agent-activity-task ellipsis" title={task}>{task}</span>
+                <span className={cx('agent-activity-effort', session.effort && `effort-${session.effort.toLowerCase()}`)} title={t('effortLabel')}>{effortLabel(session.effort)}</span>
+                <span className={cx('agent-activity-status', waiting && 'is-waiting')}>{t(waiting ? 'waitingShort' : 'running')}</span>
+                <span className="agent-activity-time muted small">{relTime(event?.at ?? session.lastEventAt, now)}</span>
               </li>
             );
           })}

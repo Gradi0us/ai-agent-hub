@@ -26,6 +26,7 @@ export interface Session {
   lastEventKind?: EventKind;
   status: SessionStatus;
   model?: string;
+  effort?: string;
   tokens: Tokens;
   costUsd: number;
   eventCount: number;
@@ -74,6 +75,7 @@ export interface ParseResult {
   gitBranch?: string;
   title?: string;
   model?: string;
+  effort?: string;               // reasoning effort, e.g. low|medium|high (when the agent logs it)
   startedAt?: number;
   events: TimelineEvent[];       // sessionId may be '' — store fills it
   tasks?: Omit<AgentTask, 'projectId' | 'sessionId'>[]; // if present: REPLACES this session's agent tasks

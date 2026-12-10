@@ -102,6 +102,7 @@ export class ClaudeAdapter implements AgentAdapter {
 
         // assistant
         if (msg.model && msg.model !== '<synthetic>') { mem.model = msg.model; if (!sub) r.model = msg.model; }
+        if (typeof o.effort === "string" && !sub) r.effort = o.effort;
         const u = msg.usage;
         const mid = typeof msg.id === 'string' ? msg.id : undefined;
         if (u && (!mid || !mem.seenMsgIds.has(mid))) {

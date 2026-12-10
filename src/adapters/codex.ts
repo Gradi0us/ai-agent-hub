@@ -4,7 +4,7 @@ import { AgentAdapter, clean, estimateCost, isMd, toMs } from './base';
 import { Artifact, ParseResult, TaskStatus, TimelineEvent } from '../types';
 
 interface Totals { input: number; cached: number; output: number; }
-interface FileMem { id?: string; cwd?: string; model?: string; last?: Totals; titled?: boolean; }
+interface FileMem { id?: string; cwd?: string; model?: string; effort?: string; last?: Totals; titled?: boolean; }
 
 const INJECTED_RE = /^\s*(<environment_context|<user_instructions|<permissions|<skills_instructions|<turn_aborted|<user_action|# AGENTS\.md instructions|<INSTRUCTIONS>)/i;
 
@@ -98,6 +98,7 @@ export class CodexAdapter implements AgentAdapter {
           case 'turn_context':
             if (p.cwd && !mem.cwd) mem.cwd = p.cwd;
             if (typeof p.model === 'string') mem.model = p.model;
+            if (typeof p.reasoning_effort === 'string') mem.effort = p.reasoning_effort;
             break;
           case 'response_item': this.responseItem(p, at, ev, scanPatch, plan); break;
           case 'event_msg':
@@ -138,6 +139,7 @@ export class CodexAdapter implements AgentAdapter {
 
     if (mem.cwd) r.projectPath = mem.cwd;
     if (mem.model) r.model = mem.model;
+    if (mem.effort) r.effort = mem.effort;
     const name = this.threadName(mem.id ?? stemId);
     if (name) r.title = clean(name, 120);
     if (tIn || tOut) {

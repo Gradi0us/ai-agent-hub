@@ -184,6 +184,7 @@ const messages = {
   openSessionButton: ["Open", "Mở"],
   agentsWorkingNow: ["Agents working now", "Agent đang làm việc"],
   agentDefaultModel: ["Default model", "Model mặc định"],
+  effortLabel: ["Reasoning effort", "Mức effort suy luận"],
   activeAgentCountOne: ["{count} agent", "{count} agent"],
   activeAgentCount: ["{count} agents", "{count} agent"],
   activityMore: ["+{count} more", "+{count} phiên nữa"],
