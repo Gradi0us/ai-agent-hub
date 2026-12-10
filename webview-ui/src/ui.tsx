@@ -1,3 +1,4 @@
+import { getLocale, t } from './i18n';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import type { AgentKind, EventKind, SessionStatus } from './types';
 import { AGENT_COLOR, AGENT_LABEL, STATUS_LABEL, cx } from './util';
@@ -43,7 +44,7 @@ export const TOOL_ICON: Record<string, string> = {
   TodoWrite: 'checklist', WebFetch: 'globe', WebSearch: 'globe', Skill: 'sparkle', Task: 'organization', shell: 'terminal',
 };
 
-const formatInteger = (value: number) => String(Math.round(value));
+const formatInteger = (value: number) => Math.round(value).toLocaleString(getLocale());
 
 export function AnimatedNumber({ value, format = formatInteger }: { value: number; format?: (n: number) => string }) {
   const [display, setDisplay] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? value : 0);
@@ -94,7 +95,7 @@ export function Empty({ icon = 'inbox', title, hint }: { icon?: string; title: s
 
 export function Skeleton() {
   return (
-    <div className="page" aria-busy="true" aria-label="Đang tải">
+    <div className="page" aria-busy="true" aria-label={t('loading')}>
       <div className="kpis">{Array.from({ length: 5 }, (_, i) => <div key={i} className="card sk" style={{ height: 92 }} />)}</div>
       <div className="grid-cards" style={{ marginTop: 20 }}>{Array.from({ length: 4 }, (_, i) => <div key={i} className="card sk" style={{ height: 170 }} />)}</div>
     </div>
@@ -143,7 +144,7 @@ export function Drawer({ title, onClose, actions, children }: { title: ReactNode
         <header className="drawer-head">
           <div className="drawer-title">{title}</div>
           {actions}
-          <button className="icon-btn" onClick={onClose} aria-label="Đóng" title="Đóng (Esc)"><Icon name="close" /></button>
+          <button className="icon-btn" onClick={onClose} aria-label={t('close')} title={t('closeEsc')}><Icon name="close" /></button>
         </header>
         <div className="drawer-body">{children}</div>
       </aside>

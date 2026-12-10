@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type { AgentKind, AgentTask, Artifact, EventKind, Project, Session, Snapshot, TimelineEvent } from './types';
 
 // Deterministic pseudo-random so the mock is stable between reloads.
@@ -109,9 +110,9 @@ export function buildMockSnapshot(now = Date.now()): Snapshot {
   return {
     generatedAt: now, projects, sessions, events: events.slice(0, 500), tasks, artifacts: [...seen.values()],
     quotas: [
-      { agent: 'claude', source: 'estimated', updatedAt: now, windows: [{ label: '5 giờ', tokens: 12_400_000, windowMinutes: 300 }, { label: '7 ngày', tokens: 233_000_000, windowMinutes: 10080 }], note: 'Claude Code không lưu % quota ra file; đây là token đã dùng.' },
-      { agent: 'codex', source: 'official', plan: 'team', updatedAt: now, windows: [{ label: '5 giờ', usedPercent: 34, windowMinutes: 300, resetsAt: now + 2.5 * 3600_000, tokens: 180_000 }, { label: '7 ngày', usedPercent: 82, windowMinutes: 10080, resetsAt: now + 3 * DAY }] },
-      { agent: 'gemini', source: 'estimated', updatedAt: now, windows: [{ label: '5 giờ', tokens: 0, windowMinutes: 300 }, { label: '7 ngày', tokens: 1_200_000, windowMinutes: 10080 }] },
+      { agent: 'claude', source: 'estimated', updatedAt: now, windows: [{ label: t('fiveHours'), tokens: 12_400_000, windowMinutes: 300 }, { label: t('sevenDays'), tokens: 233_000_000, windowMinutes: 10080 }], note: t('mockQuotaNote') },
+      { agent: 'codex', source: 'official', plan: 'team', updatedAt: now, windows: [{ label: t('fiveHours'), usedPercent: 34, windowMinutes: 300, resetsAt: now + 2.5 * 3600_000, tokens: 180_000 }, { label: t('sevenDays'), usedPercent: 82, windowMinutes: 10080, resetsAt: now + 3 * DAY }] },
+      { agent: 'gemini', source: 'estimated', updatedAt: now, windows: [{ label: t('fiveHours'), tokens: 0, windowMinutes: 300 }, { label: t('sevenDays'), tokens: 1_200_000, windowMinutes: 10080 }] },
     ],
     stats: {
       running: sessions.filter(s => s.status === 'running').length, waiting: sessions.filter(s => s.status === 'waiting').length,

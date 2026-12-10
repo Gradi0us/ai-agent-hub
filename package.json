@@ -2,7 +2,7 @@
   "name": "vigil-agent-hub",
   "displayName": "Vigil — AI Agent Hub for Claude, Codex & Gemini",
   "description": "One dashboard for Claude Code, Codex (ChatGPT) and Gemini CLI sessions across all your projects: status, tasks, files and .md they produce.",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "publisher": "gradi0us",
   "license": "MIT",
   "engines": {
@@ -21,14 +21,14 @@
       "activitybar": [
         {
           "id": "aiAgentHub",
-          "title": "AI Agent Hub",
+          "title": "%containerHub%",
           "icon": "$(hubot)"
         }
       ],
       "panel": [
         {
           "id": "aiAgentHubPanel",
-          "title": "Agent Hub",
+          "title": "%containerPanel%",
           "icon": "$(hubot)"
         }
       ]
@@ -37,13 +37,13 @@
       "aiAgentHub": [
         {
           "id": "aiAgentHub.sessions",
-          "name": "Projects & Sessions"
+          "name": "%viewSessions%"
         }
       ],
       "aiAgentHubPanel": [
         {
           "id": "aiAgentHub.quick",
-          "name": "Xem nhanh",
+          "name": "%viewQuick%",
           "type": "webview"
         }
       ]
@@ -51,29 +51,29 @@
     "commands": [
       {
         "command": "aiAgentHub.openDashboard",
-        "title": "AI Agent Hub: Open Dashboard",
+        "title": "%openDashboard%",
         "icon": "$(dashboard)"
       },
       {
         "command": "aiAgentHub.quickView",
-        "title": "AI Agent Hub: Quick View (quota & sessions)"
+        "title": "%quickView%"
       },
       {
         "command": "aiAgentHub.togglePanel",
-        "title": "AI Agent Hub: Toggle Quick Panel"
+        "title": "%togglePanel%"
       },
       {
         "command": "aiAgentHub.refresh",
-        "title": "AI Agent Hub: Rescan",
+        "title": "%refresh%",
         "icon": "$(refresh)"
       },
       {
         "command": "aiAgentHub.openSession",
-        "title": "AI Agent Hub: Open Session"
+        "title": "%openSession%"
       },
       {
         "command": "aiAgentHub.importChatGPT",
-        "title": "AI Agent Hub: Import ChatGPT export (conversations.json)"
+        "title": "%importChatGPT%"
       }
     ],
     "menus": {
@@ -91,32 +91,42 @@
       ]
     },
     "configuration": {
-      "title": "AI Agent Hub",
+      "title": "%containerHub%",
       "properties": {
         "aiAgentHub.lookbackDays": {
           "type": "number",
           "default": 14,
-          "description": "Only load sessions modified within this many days."
+          "description": "%lookbackDays%"
         },
         "aiAgentHub.claudeDir": {
           "type": "string",
           "default": "",
-          "description": "Override ~/.claude"
+          "description": "%claudeDir%"
         },
         "aiAgentHub.codexDir": {
           "type": "string",
           "default": "",
-          "description": "Override ~/.codex"
+          "description": "%codexDir%"
         },
         "aiAgentHub.geminiDir": {
           "type": "string",
           "default": "",
-          "description": "Override ~/.gemini"
+          "description": "%geminiDir%"
         },
         "aiAgentHub.runningWindowSec": {
           "type": "number",
           "default": 90,
-          "description": "A session written within this window counts as live."
+          "description": "%runningWindowSec%"
+        },
+        "aiAgentHub.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "en",
+            "vi"
+          ],
+          "default": "auto",
+          "description": "%language%"
         }
       }
     }

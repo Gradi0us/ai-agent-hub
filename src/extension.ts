@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import { createAdapters } from './adapters';
@@ -31,7 +32,7 @@ export async function activate(ctx: vscode.ExtensionContext) {
     for (const s of snap.sessions) {
       if (s.status === 'waiting' && !waitingSeen.has(s.id) && Date.now() - s.lastEventAt < 5 * 60_000) {
         waitingSeen.add(s.id);
-        void vscode.window.showInformationMessage(`${s.agent} đang chờ bạn: ${s.title.slice(0, 60)}`, 'Mở').then(c => { if (c) DashboardPanel.show(ctx, store, s.id); });
+        void vscode.window.showInformationMessage(t('waitingNotice', { agent: s.agent, title: s.title.slice(0, 60) }), t('open')).then(c => { if (c) DashboardPanel.show(ctx, store, s.id); });
       } else if (s.status !== 'waiting') waitingSeen.delete(s.id);
     }
   });
@@ -52,6 +53,13 @@ export async function activate(ctx: vscode.ExtensionContext) {
   const quick = new QuickPanelProvider(ctx, store);
   ctx.subscriptions.push(
     out, bar,
+    vscode.workspace.onDidChangeConfiguration(e => {
+      if (!e.affectsConfiguration('aiAgentHub.language')) return;
+      bar.update(store.snapshot());
+      tree.refresh();
+      DashboardPanel.current?.reload();
+      quick.reload();
+    }),
     vscode.window.registerTreeDataProvider('aiAgentHub.sessions', tree),
     vscode.window.registerWebviewViewProvider(QuickPanelProvider.viewId, quick, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.commands.registerCommand('aiAgentHub.quickView', () => bar.quickView()),
@@ -62,16 +70,16 @@ export async function activate(ctx: vscode.ExtensionContext) {
     vscode.commands.registerCommand('aiAgentHub.openSession', (id: string) => DashboardPanel.show(ctx, store, id)),
     vscode.commands.registerCommand('aiAgentHub.refresh', async () => {
       watcher.dispose(); watcher = makeWatcher(); mdScanned.clear();
-      await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: 'AI Agent Hub: scanning…' }, () => watcher.start());
+      await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: t('scanning') }, () => watcher.start());
       void scanMd();
     }),
     vscode.commands.registerCommand('aiAgentHub.importChatGPT', async () => {
-      const pick = await vscode.window.showOpenDialog({ canSelectMany: false, filters: { JSON: ['json'] }, title: 'Chọn conversations.json từ ChatGPT export' });
+      const pick = await vscode.window.showOpenDialog({ canSelectMany: false, filters: { JSON: ['json'] }, title: t('chooseExport') });
       if (!pick?.[0]) return;
       const text = await fs.promises.readFile(pick[0].fsPath, 'utf8');
       const results = parseChatGPTExport(text);
       for (const r of results) store.apply(CHATGPT, pick[0].fsPath, r, r.startedAt ?? Date.now());
-      void vscode.window.showInformationMessage(`Đã nhập ${results.length} cuộc trò chuyện ChatGPT.`);
+      void vscode.window.showInformationMessage(t('imported', { count: results.length }));
     }),
     { dispose: () => { watcher.dispose(); clearInterval(mdTimer); } },
   );

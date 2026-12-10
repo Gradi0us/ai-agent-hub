@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { buildMockSnapshot } from '../mock';
 import QuotaCard from '../QuotaCard';
@@ -37,7 +38,7 @@ export default function QuickPanel() {
   return (
     <main className="quick tnum" aria-label="AI Agent Hub">
       <section className="quick-section">
-        <h2><Icon name="dashboard" /> Hạn mức</h2>
+        <h2><Icon name="dashboard" /> {t('quota')}</h2>
         <div className="quick-quotas" aria-busy={!snapshot}>
           {QUOTA_AGENTS.map(agent => snapshot
             ? <QuotaCard key={agent} agent={agent} quota={snapshot.quotas?.find(q => q.agent === agent)} now={now} compact />
@@ -46,13 +47,13 @@ export default function QuickPanel() {
       </section>
 
       <section className="quick-section">
-        <h2><Icon name="pulse" />Phiên đang hoạt động {snapshot && <span className="count">{live.length}</span>}</h2>
+        <h2><Icon name="pulse" />{t('activeSessions')} {snapshot && <span className="count">{live.length}</span>}</h2>
         <div className={snapshot ? 'card quick-live' : 'card sk quick-placeholder'} aria-busy={!snapshot}>
           {snapshot && (live.length ? (
             <ul className="quick-sessions">
               {live.map(session => {
                 const project = projects.get(session.projectId) ?? session.projectId;
-                const title = session.title || 'Phiên không có tiêu đề';
+                const title = session.title || t('quickUntitled');
                 return (
                   <li key={session.id}>
                     <button className="quick-session" title={`${STATUS_LABEL[session.status]} · ${project} · ${title}`}
@@ -67,25 +68,25 @@ export default function QuickPanel() {
                 );
               })}
             </ul>
-          ) : <p className="muted">Chưa có phiên đang chạy hoặc đang chờ.</p>)}
+          ) : <p className="muted">{t('noActiveSessions')}</p>)}
         </div>
       </section>
 
       <section className="quick-section">
-        <h2><Icon name="history" /> Hôm nay</h2>
+        <h2><Icon name="history" /> {t('today')}</h2>
         {snapshot ? (
           <dl className="card quick-totals">
-            <div><dt>Phiên</dt><dd><AnimatedNumber value={snapshot.stats.sessionsToday} /></dd></div>
-            <div><dt>Token</dt><dd><AnimatedNumber value={snapshot.stats.tokensToday} format={fmtNum} /></dd></div>
-            <div><dt>Chi phí</dt><dd><AnimatedNumber value={snapshot.stats.costToday} format={fmtCost} /></dd></div>
+            <div><dt>{t('sessions')}</dt><dd><AnimatedNumber value={snapshot.stats.sessionsToday} /></dd></div>
+            <div><dt>{t('token')}</dt><dd><AnimatedNumber value={snapshot.stats.tokensToday} format={fmtNum} /></dd></div>
+            <div><dt>{t('cost')}</dt><dd><AnimatedNumber value={snapshot.stats.costToday} format={fmtCost} /></dd></div>
           </dl>
         ) : <div className="card sk quick-placeholder" aria-busy="true" />}
         <div className="quick-actions">
-          <button className="btn" onClick={() => post({ type: 'openDashboard' })}><Icon name="link-external" />Mở Dashboard</button>
+          <button className="btn" onClick={() => post({ type: 'openDashboard' })}><Icon name="link-external" />{t('openDashboard')}</button>
           <button className="btn secondary" onClick={() => {
             post({ type: 'refresh' });
             if (!inVsCode) setSnapshot(buildMockSnapshot());
-          }}><Icon name="refresh" />Rescan</button>
+          }}><Icon name="refresh" />{t('rescanButton')}</button>
         </div>
       </section>
     </main>

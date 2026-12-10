@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useMemo, useState } from 'react';
 import type { AgentTask, Session, TaskStatus } from '../types';
 import { useApp } from '../state';
@@ -11,9 +12,9 @@ const tokenCount = ({ tokens }: Session) =>
 const activityAt = (session: Session) => session.lastEventAt || session.startedAt || 0;
 const percent = (n: number) => `${Math.round(n)}%`;
 const TASK_GROUPS: { id: TaskStatus; label: string }[] = [
-  { id: 'in_progress', label: 'Đang thực hiện' },
-  { id: 'pending', label: 'Chờ thực hiện' },
-  { id: 'done', label: 'Hoàn thành' },
+  { id: 'in_progress', label: t('inProgress') },
+  { id: 'pending', label: t('pending') },
+  { id: 'done', label: t('done') },
 ];
 
 export default function ProjectDetail({ id, onBack }: { id: string; onBack: () => void }) {
@@ -54,65 +55,65 @@ export default function ProjectDetail({ id, onBack }: { id: string; onBack: () =
   async function copyPath(path: string) {
     try {
       await navigator.clipboard.writeText(path);
-      setCopyStatus('Đã sao chép');
+      setCopyStatus(t('copied'));
     } catch {
-      setCopyStatus('Không thể sao chép');
+      setCopyStatus(t('copyFailed'));
     }
   }
 
   return (
     <div className="page project-detail">
-      <button className="link-btn back" onClick={onBack}><Icon name="arrow-left" />Quay lại</button>
+      <button className="link-btn back" onClick={onBack}><Icon name="arrow-left" />{t('back')}</button>
       <header className="card detail-head">
         <div className="detail-top">
           <Icon name="repo" />
           <h2 className="detail-title">{project?.name || id}</h2>
-          {project?.gitBranch && <span className="branch" title="Nhánh Git"><Icon name="git-branch" />{project.gitBranch}</span>}
-          {live && <span className="live"><span className="live-dot" />LIVE</span>}
+          {project?.gitBranch && <span className="branch" title={t('gitBranch')}><Icon name="git-branch" />{project.gitBranch}</span>}
+          {live && <span className="live"><span className="live-dot" />{t('live')}</span>}
         </div>
         <div className="project-path">
-          <span className="mono muted">{path || 'Chưa có đường dẫn'}</span>
-          {path && <button className="btn secondary sm" onClick={() => void copyPath(path)}><Icon name="copy" />Sao chép đường dẫn</button>}
+          <span className="mono muted">{path || t('noPath')}</span>
+          {path && <button className="btn secondary sm" onClick={() => void copyPath(path)}><Icon name="copy" />{t('copyPath')}</button>}
           <span className="muted small" role="status">{copyStatus}</span>
         </div>
       </header>
 
       <div className="kpis">
         <div className="card kpi">
-          <div className="kpi-label">Tổng số phiên</div>
+          <div className="kpi-label">{t('totalSessions')}</div>
           <div className="kpi-value tnum"><AnimatedNumber value={sessions.length} /></div>
           <div className="project-agent-counts muted small">
             {perAgent.map(({ agent, count }) => <span key={agent}>{AGENT_LABEL[agent]} <AnimatedNumber value={count} /></span>)}
           </div>
         </div>
         <div className="card kpi">
-          <div className="kpi-label">Tổng token</div>
+          <div className="kpi-label">{t('totalTokens')}</div>
           <div className="kpi-value tnum"><AnimatedNumber value={totals.tokens} format={fmtNum} /></div>
-          <div className="muted small tnum" title="Tổng token bao gồm token bộ nhớ đệm">Vào <AnimatedNumber value={totals.input} format={fmtNum} /> · Ra <AnimatedNumber value={totals.output} format={fmtNum} /></div>
+          <div className="muted small tnum" title={t('includesCache')}>{t('input')} <AnimatedNumber value={totals.input} format={fmtNum} /> · {t('output')} <AnimatedNumber value={totals.output} format={fmtNum} /></div>
         </div>
         <div className="card kpi">
-          <div className="kpi-label">Chi phí ước tính</div>
+          <div className="kpi-label">{t('estimatedCost')}</div>
           <div className="kpi-value tnum"><AnimatedNumber value={totals.cost} format={fmtCost} /></div>
         </div>
         <div className="card kpi">
-          <div className="kpi-label">Hoạt động gần nhất</div>
+          <div className="kpi-label">{t('latestActivity')}</div>
           <div className="project-last tnum" title={totals.last ? fmtDateTime(totals.last) : undefined}>{totals.last ? relTime(totals.last, now) : '—'}</div>
         </div>
         <div className="card kpi">
-          <div className="kpi-label">Công việc hoàn thành</div>
+          <div className="kpi-label">{t('tasksCompleted')}</div>
           <div className="kpi-value tnum">{tasks.length ? <AnimatedNumber value={100 * done / tasks.length} format={percent} /> : '—'}</div>
           {tasks.length > 0 && <Progress done={done} total={tasks.length} />}
         </div>
       </div>
 
-      <Section title="Thống kê theo agent" icon="hubot">
+      <Section title={t('perAgent')} icon="hubot">
         <div className="agent-totals">
           {perAgent.map(({ agent, count, cost, models, tokens }) => (
             <div key={agent} className="card agent-total project-agent" style={{ borderTopColor: AGENT_COLOR[agent] }}>
               <div><AgentBadge agent={agent} /></div>
-              <div className="tnum"><AnimatedNumber value={count} /> phiên · <AnimatedNumber value={tokens} format={fmtNum} /> token</div>
-              <div className="muted small tnum">Chi phí <AnimatedNumber value={cost} format={fmtCost} /></div>
-              <div className="muted small">Mô hình {models.length ? models.join(', ') : '—'}</div>
+              <div className="tnum"><AnimatedNumber value={count} /> {t('sessionUnit')} · <AnimatedNumber value={tokens} format={fmtNum} /> {t('tokenUnit')}</div>
+              <div className="muted small tnum">{t('cost')} <AnimatedNumber value={cost} format={fmtCost} /></div>
+              <div className="muted small">{t('model')} {models.length ? models.join(', ') : '—'}</div>
             </div>
           ))}
         </div>
@@ -121,8 +122,8 @@ export default function ProjectDetail({ id, onBack }: { id: string; onBack: () =
       <ProjectActivity sessions={sessions} asOf={snap.generatedAt || now} />
       <ProjectSessions sessions={sessions} />
       <ProjectTasks tasks={tasks} />
-      <Section title="Tệp Markdown" icon="markdown">
-        {!paths.length ? <Empty icon="markdown" title="Chưa có tệp Markdown" /> : (
+      <Section title={t('markdownFiles')} icon="markdown">
+        {!paths.length ? <Empty icon="markdown" title={t('noMarkdown')} /> : (
           <div className="card list">
             {paths.map(path => (
               <button key={path} className="file-row project-file" title={path} onClick={() => previewMd(path)}>
@@ -167,30 +168,30 @@ function ProjectActivity({ sessions, asOf }: { sessions: Session[]; asOf: number
   }, [asOf, metric, sessions]);
 
   return (
-    <Section title="Hoạt động trong 14 ngày gần nhất" icon="graph" right={
-      <Segmented<Metric> label="Chỉ số hoạt động" value={metric} onChange={setMetric}
-        options={[{ value: 'sessions', label: 'Phiên' }, { value: 'tokens', label: 'Token' }]} />
+    <Section title={t('activity14Days')} icon="graph" right={
+      <Segmented<Metric> label={t('activityMetric')} value={metric} onChange={setMetric}
+        options={[{ value: 'sessions', label: t('sessions') }, { value: 'tokens', label: t('token') }]} />
     }>
       {matrix.some(day => day.total > 0) ? (
         <>
-          <p className="muted small">Tính theo ngày hoạt động gần nhất của mỗi phiên.</p>
+          <p className="muted small">{t('activityBasis')}</p>
           <StackedBars key={metric} matrix={matrix} agents={AGENTS} fmt={fmtNum} wholeNumbers={metric === 'sessions'}
-            label={metric === 'sessions' ? 'Số phiên theo ngày và agent' : 'Số token theo ngày và agent'} />
+            label={metric === 'sessions' ? t('sessionsByDay') : t('tokensByDay')} />
         </>
-      ) : <Empty icon="graph" title="Chưa có dữ liệu trong 14 ngày gần nhất" />}
+      ) : <Empty icon="graph" title={t('noData14Days')} />}
     </Section>
   );
 }
 
 const SESSION_COLUMNS = [
-  { id: 'status', label: 'Trạng thái', value: (s: Session) => s.status },
+  { id: 'status', label: t('status'), value: (s: Session) => s.status },
   { id: 'agent', label: 'Agent', value: (s: Session) => AGENT_LABEL[s.agent] },
-  { id: 'title', label: 'Tiêu đề', value: (s: Session) => s.title ?? '' },
-  { id: 'model', label: 'Mô hình', value: (s: Session) => s.model ?? '' },
-  { id: 'tokens', label: 'Token', value: tokenCount, numeric: true },
-  { id: 'cost', label: 'Chi phí', value: (s: Session) => s.costUsd ?? 0, numeric: true },
-  { id: 'started', label: 'Bắt đầu', value: (s: Session) => s.startedAt ?? 0 },
-  { id: 'activity', label: 'Sự kiện cuối', value: (s: Session) => s.lastEventAt ?? 0 },
+  { id: 'title', label: t('title'), value: (s: Session) => s.title ?? '' },
+  { id: 'model', label: t('model'), value: (s: Session) => s.model ?? '' },
+  { id: 'tokens', label: t('token'), value: tokenCount, numeric: true },
+  { id: 'cost', label: t('cost'), value: (s: Session) => s.costUsd ?? 0, numeric: true },
+  { id: 'started', label: t('started'), value: (s: Session) => s.startedAt ?? 0 },
+  { id: 'activity', label: t('lastEvent'), value: (s: Session) => s.lastEventAt ?? 0 },
 ] as const satisfies readonly { id: string; label: string; value: (s: Session) => string | number; numeric?: boolean }[];
 
 const SESSION_PAGE = 100;
@@ -209,8 +210,8 @@ function ProjectSessions({ sessions }: { sessions: Session[] }) {
   }), [sessions, sort]);
 
   return (
-    <Section title="Phiên của dự án" icon="comment-discussion">
-      {!rows.length ? <Empty title="Chưa có phiên" /> : (
+    <Section title={t('projectSessions')} icon="comment-discussion">
+      {!rows.length ? <Empty title={t('noSessions')} /> : (
         <div className="card table-card">
           <table className="table project-sessions">
             <thead>
@@ -233,7 +234,7 @@ function ProjectSessions({ sessions }: { sessions: Session[] }) {
                   <td>{session.status ? <StatusDot status={session.status} /> : '—'}</td>
                   <td><AgentBadge agent={session.agent} /></td>
                   <td className="title-cell"><button className="file-link ellipsis" title={session.title}
-                    onClick={event => { event.stopPropagation(); openSession(session.id); }}>{session.title || '(không tiêu đề)'}</button></td>
+                    onClick={event => { event.stopPropagation(); openSession(session.id); }}>{session.title || t('untitled')}</button></td>
                   <td className="mono muted small ellipsis-cell">{session.model || '—'}</td>
                   <td className="num tnum">{fmtNum(tokenCount(session))}</td>
                   <td className="num tnum">{fmtCost(session.costUsd ?? 0)}</td>
@@ -243,7 +244,7 @@ function ProjectSessions({ sessions }: { sessions: Session[] }) {
               ))}
             </tbody>
           </table>
-          {rows.length > limit && <button className="more-btn" onClick={() => setLimit(n => n + SESSION_PAGE)}>Hiện thêm ({rows.length - limit})</button>}
+          {rows.length > limit && <button className="more-btn" onClick={() => setLimit(n => n + SESSION_PAGE)}>{t('showMore', { count: rows.length - limit })}</button>}
         </div>
       )}
     </Section>
@@ -261,14 +262,14 @@ function ProjectTasks({ tasks }: { tasks: AgentTask[] }) {
   const visible = groups.filter(group => group.items.length > 0 && (filter === 'all' || group.id === filter));
 
   return (
-    <Section title="Công việc" icon="checklist">
-      <div className="chips small-chips" role="group" aria-label="Lọc trạng thái công việc">
-        <Chip active={filter === 'all'} onClick={() => setFilter('all')}>Tất cả <span className="chip-count tnum">{tasks.length}</span></Chip>
+    <Section title={t('tasks')} icon="checklist">
+      <div className="chips small-chips" role="group" aria-label={t('filterTasks')}>
+        <Chip active={filter === 'all'} onClick={() => setFilter('all')}>{t('all')} <span className="chip-count tnum">{tasks.length}</span></Chip>
         {groups.map(group => <Chip key={group.id} active={filter === group.id} onClick={() => setFilter(group.id)}>
           {group.label} <span className="chip-count tnum">{group.items.length}</span>
         </Chip>)}
       </div>
-      {!visible.length ? <Empty icon="checklist" title="Không có công việc phù hợp" /> : (
+      {!visible.length ? <Empty icon="checklist" title={t('noMatchingTasks')} /> : (
         <div className="grid-cards">
           {visible.map(group => (
             <div key={group.id} className="card pad">

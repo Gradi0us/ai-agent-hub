@@ -1,3 +1,4 @@
+import { getLocale, t } from './i18n';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { AgentKind, Snapshot, TimelineEvent, ToWebview } from './types';
 import { inVsCode, post, getUiState, setUiState } from './vscode';
@@ -14,11 +15,11 @@ import Files from './views/Files';
 import Usage from './views/Usage';
 
 const NAV: { id: View; label: string; icon: string }[] = [
-  { id: 'overview', label: 'Tổng quan', icon: 'dashboard' },
-  { id: 'sessions', label: 'Sessions', icon: 'comment-discussion' },
-  { id: 'tasks', label: 'Tasks', icon: 'checklist' },
-  { id: 'files', label: 'Files', icon: 'files' },
-  { id: 'usage', label: 'Usage', icon: 'graph' },
+  { id: 'overview', label: t('overview'), icon: 'dashboard' },
+  { id: 'sessions', label: t('sessions'), icon: 'comment-discussion' },
+  { id: 'tasks', label: t('tasks'), icon: 'checklist' },
+  { id: 'files', label: t('files'), icon: 'files' },
+  { id: 'usage', label: t('usage'), icon: 'graph' },
 ];
 
 interface UiState { view: View; agents: AgentKind[]; projectId: string }
@@ -147,40 +148,40 @@ export default function App() {
             <span className="brand-mark" aria-hidden><Icon name="hubot" /></span>
             <div>
               <h1>AI Agent Hub</h1>
-              <div className="muted small tnum" title={snap ? new Date(snap.generatedAt).toLocaleString('vi-VN') : ''}>
-                {snap ? <>Cập nhật {fmtClock(snap.generatedAt)} · {relTime(snap.generatedAt, now)}</> : 'Đang kết nối…'}
+              <div className="muted small tnum" title={snap ? new Date(snap.generatedAt).toLocaleString(getLocale()) : ''}>
+                {snap ? t('updated', { clock: fmtClock(snap.generatedAt), relative: relTime(snap.generatedAt, now) }) : t('connecting')}
                 {!inVsCode && <span className="tag">mock</span>}
               </div>
             </div>
           </div>
           <div className="topbar-controls">
-            <div className="chips" role="group" aria-label="Lọc agent">
+            <div className="chips" role="group" aria-label={t('filterAgents')}>
               {AGENTS.map(a => (
-                <Chip key={a} active={agents.has(a)} color={AGENT_COLOR[a]} onClick={() => toggleAgent(a)} title="Click: bật/tắt · Double-click: chỉ agent này">
+                <Chip key={a} active={agents.has(a)} color={AGENT_COLOR[a]} onClick={() => toggleAgent(a)} title={t('toggleAgent')}>
                   <span onDoubleClick={() => soloAgent(a)} className="chip-in"><span className="agent-mark" style={{ background: AGENT_COLOR[a] }} />{AGENT_LABEL[a]}<span className="chip-count tnum">{counts[a] ?? 0}</span></span>
                 </Chip>
               ))}
             </div>
             <label className="select-wrap">
               <Icon name="folder" />
-              <span className="sr-only">Project</span>
+              <span className="sr-only">{t('project')}</span>
               <select value={projectId} onChange={e => setProjectId(e.target.value)}>
-                <option value="">Tất cả project</option>
+                <option value="">{t('allProjects')}</option>
                 {snap?.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
-            <button className="btn secondary" onClick={refresh} disabled={refreshing} title="Quét lại dữ liệu">
-              <Icon name="refresh" className={cx(refreshing && 'spin')} />Refresh
+            <button className="btn secondary" onClick={refresh} disabled={refreshing} title={t('rescan')}>
+              <Icon name="refresh" className={cx(refreshing && 'spin')} />{t('refresh')}
             </button>
           </div>
         </header>
 
-        <nav className="tabs" role="tablist" aria-label="Views">
+        <nav className="tabs" role="tablist" aria-label={t('views')}>
           <div className="tab-track" ref={tabsRef}>
           {NAV.map(n => (
             <button key={n.id} role="tab" aria-selected={view === n.id && !detail} className={cx('tab', view === n.id && 'on')} onClick={() => go(n.id)}>
               <Icon name={n.icon} />{n.label}
-              {n.id === 'sessions' && snap && snap.stats.waiting > 0 && <span className="tab-badge tnum" title="Đang chờ bạn">{snap.stats.waiting}</span>}
+              {n.id === 'sessions' && snap && snap.stats.waiting > 0 && <span className="tab-badge tnum" title={t('waiting')}>{snap.stats.waiting}</span>}
             </button>
           ))}
           </div>
@@ -203,7 +204,7 @@ export default function App() {
 
       {md && (
         <Drawer onClose={closeMd} title={<><Icon name="markdown" /><span className="ellipsis" title={md.path}>{basename(md.path)}</span></>}
-          actions={<button className="btn secondary sm" onClick={() => openFile(md.path)}><Icon name="go-to-file" />Mở file</button>}>
+          actions={<button className="btn secondary sm" onClick={() => openFile(md.path)}><Icon name="go-to-file" />{t('openFile')}</button>}>
           {md.html === null ? <div className="md-loading"><div className="sk line" /><div className="sk line" /><div className="sk line short" /></div>
             : <article className="markdown-body" dangerouslySetInnerHTML={{ __html: md.html }} />}
         </Drawer>

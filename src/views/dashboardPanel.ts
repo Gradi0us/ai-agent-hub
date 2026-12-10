@@ -1,3 +1,5 @@
+import { localizedSnapshot } from './localizedQuota';
+import { t } from '../i18n';
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import { Store } from '../core/store';
@@ -30,7 +32,7 @@ export class DashboardPanel {
   focus(sessionId: string) { this.pendingFocus = sessionId; this.post({ type: 'sessionEvents', sessionId, events: this.store.events.get(sessionId) ?? [] }); }
 
   private post(m: ToWebview) { if (DashboardPanel.current === this) void this.panel.webview.postMessage(m); }
-  private pushSnapshot() { this.post({ type: 'snapshot', data: this.store.snapshot() }); }
+  private pushSnapshot() { this.post({ type: 'snapshot', data: localizedSnapshot(this.store.snapshot()) }); }
 
   private async onMessage(m: FromWebview) {
     switch (m.type) {
@@ -42,7 +44,7 @@ export class DashboardPanel {
           const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(m.path));
           const ed = await vscode.window.showTextDocument(doc, { preview: true, viewColumn: vscode.ViewColumn.Beside });
           if (m.line) { const p = new vscode.Position(Math.max(0, m.line - 1), 0); ed.selection = new vscode.Selection(p, p); ed.revealRange(new vscode.Range(p, p)); }
-        } catch { void vscode.window.showWarningMessage(`Không mở được file: ${m.path}`); }
+        } catch { void vscode.window.showWarningMessage(t('openFailed', { path: m.path })); }
         break;
       }
       case 'previewMarkdown': {
@@ -50,12 +52,12 @@ export class DashboardPanel {
           const text = await fs.promises.readFile(m.path, 'utf8');
           const html = await vscode.commands.executeCommand<string>('markdown.api.render', text.slice(0, 400_000));
           this.post({ type: 'markdown', path: m.path, html: html ?? '' });
-        } catch { this.post({ type: 'markdown', path: m.path, html: '<p><em>Không đọc được file.</em></p>' }); }
+        } catch { this.post({ type: 'markdown', path: m.path, html: `<p><em>${t('readFailed')}</em></p>` }); }
         break;
       }
       case 'resume': {
         const s = this.store.sessions.get(m.sessionId);
-        if (!s?.resumeCommand) { void vscode.window.showInformationMessage('Session này không hỗ trợ resume.'); break; }
+        if (!s?.resumeCommand) { void vscode.window.showInformationMessage(t('resumeUnsupported')); break; }
         const p = this.store.projects.get(s.projectId);
         const cwd = p && !p.id.startsWith('unknown:') && fs.existsSync(p.path) ? p.path : undefined;
         const term = vscode.window.createTerminal({ name: `${s.agent}: ${s.title.slice(0, 30)}`, cwd });
@@ -70,6 +72,8 @@ export class DashboardPanel {
       }
     }
   }
+
+  reload() { this.panel.webview.html = this.html(); }
 
   private html(): string { return webviewHtml(this.panel.webview, this.ctx.extensionUri, 'dashboard'); }
 

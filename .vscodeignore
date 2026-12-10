@@ -2,6 +2,8 @@
 !dist/extension.js
 !webview-ui/dist/**
 !package.json
+!package.nls.json
+!package.nls.vi.json
 !README.md
 !LICENSE
 !media/icon.png

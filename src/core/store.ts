@@ -126,9 +126,9 @@ export class Store {
       if (off) {
         out.push({ ...off, windows: off.windows.map(w => ({ ...w, tokens: w.windowMinutes === 300 ? t5 : w.windowMinutes === 10080 ? t7 : undefined })) });
       } else {
-        out.push({ agent, source: 'estimated', updatedAt: now, windows: [{ label: '5 giờ', tokens: t5, windowMinutes: 300 }, { label: '7 ngày', tokens: t7, windowMinutes: 10080 }],
-          note: agent === 'claude' ? 'Claude Code không lưu % quota ra file; đây là token đã dùng (không tính cache read). Xem % chính xác bằng /usage.'
-            : 'Gemini CLI không lưu quota ra file; đây là token đã dùng.' });
+        out.push({ agent, source: 'estimated', updatedAt: now, windows: [{ label: '5h', tokens: t5, windowMinutes: 300 }, { label: '7d', tokens: t7, windowMinutes: 10080 }],
+          note: agent === 'claude' ? 'quotaClaude'
+            : 'quotaGemini' });
       }
     }
     return out;

@@ -119,9 +119,9 @@ export class CodexAdapter implements AgentAdapter {
               if (rl && typeof rl === 'object') {
                 const w = (x: any, label: string) => x && typeof x.used_percent === 'number'
                   ? { label, usedPercent: x.used_percent, windowMinutes: x.window_minutes, resetsAt: toMs(x.resets_at) } : undefined;
-                const windows = [w(rl.primary, rl.primary?.window_minutes === 300 ? '5 giờ' : 'Primary'), w(rl.secondary, rl.secondary?.window_minutes === 10080 ? '7 ngày' : 'Secondary')].filter(Boolean) as any[];
+                const windows = [w(rl.primary, rl.primary?.window_minutes === 300 ? '5h' : 'Primary'), w(rl.secondary, rl.secondary?.window_minutes === 10080 ? '7d' : 'Secondary')].filter(Boolean) as any[];
                 if (windows.length) r.quota = { source: 'official', plan: rl.plan_type ?? undefined, windows, updatedAt: at,
-                  note: rl.rate_limit_reached_type ? `Đã chạm giới hạn: ${rl.rate_limit_reached_type}` : undefined };
+                  note: rl.rate_limit_reached_type ? `quotaReached:${rl.rate_limit_reached_type}` : undefined };
               }
             } else if (p.type === 'task_complete' && p.error) {
               error = true; ev(at, 'error', clean(p.error.message ?? p.error));

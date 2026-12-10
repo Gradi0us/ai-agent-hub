@@ -1,3 +1,4 @@
+import { getLocale, t } from '../i18n';
 import { useMemo, useState } from 'react';
 import type { EventKind, TimelineEvent } from '../types';
 import { useApp } from '../state';
@@ -13,7 +14,7 @@ export default function SessionDetail({ id, onBack }: { id: string; onBack: () =
   const { sessionById, projectById, snap, sessionEvents, now } = useApp();
   const [tab, setTab] = useState<Tab>('timeline');
   const s = sessionById.get(id);
-  if (!s) return <div className="page"><BackBtn onBack={onBack} /><Empty icon="warning" title="Không tìm thấy session" hint={id} /></div>;
+  if (!s) return <div className="page"><BackBtn onBack={onBack} /><Empty icon="warning" title={t('sessionMissing')} hint={id} /></div>;
   const p = projectById.get(s.projectId);
   const tasks = snap.tasks.filter(t => t.sessionId === id);
   const files = snap.artifacts.filter(a => a.sessionId === id);
@@ -30,28 +31,28 @@ export default function SessionDetail({ id, onBack }: { id: string; onBack: () =
           {p?.gitBranch && <span className="branch"><Icon name="git-branch" />{p.gitBranch}</span>}
           <StatusPill status={s.status} />
           <span className="spacer" />
-          <button className="btn" onClick={() => post({ type: 'resume', sessionId: id })} disabled={!s.resumeCommand} title={s.resumeCommand ?? 'Agent này không hỗ trợ resume'}>
-            <Icon name="debug-continue" />Resume
+          <button className="btn" onClick={() => post({ type: 'resume', sessionId: id })} disabled={!s.resumeCommand} title={s.resumeCommand ?? t('resumeUnsupported')}>
+            <Icon name="debug-continue" />{t('resume')}
           </button>
           <button className="btn secondary" onClick={() => post({ type: 'openSessionSource', sessionId: id })} title={s.sourceFile}>
-            <Icon name="output" />Open log
+            <Icon name="output" />{t('openLog')}
           </button>
         </div>
-        <h2 className="detail-title">{s.title || '(không tiêu đề)'}</h2>
+        <h2 className="detail-title">{s.title || t('untitled')}</h2>
         <dl className="stats-row tnum">
-          <div><dt>Model</dt><dd className="mono">{s.model ?? '—'}</dd></div>
-          <div><dt>Tokens</dt><dd title={`in ${s.tokens.input} · out ${s.tokens.output} · cache r ${s.tokens.cacheRead} · cache w ${s.tokens.cacheWrite}`}>{fmtNum(totalTokens(s.tokens))}
-            <span className="muted small"> in {fmtNum(s.tokens.input)} · out {fmtNum(s.tokens.output)} · cache {fmtNum(s.tokens.cacheRead)}</span></dd></div>
-          <div><dt>Cost</dt><dd>{fmtCost(s.costUsd)}</dd></div>
-          <div><dt>Events</dt><dd>{s.eventCount}</dd></div>
-          <div><dt>Bắt đầu</dt><dd title={new Date(s.startedAt).toLocaleString('vi-VN')}>{fmtDateTime(s.startedAt)} <span className="muted small">({Math.max(1, Math.round(dur / 60000))} phút)</span></dd></div>
-          <div><dt>Gần nhất</dt><dd>{relTime(s.lastEventAt, now)}</dd></div>
+          <div><dt>{t('model')}</dt><dd className="mono">{s.model ?? '—'}</dd></div>
+          <div><dt>{t('token')}</dt><dd title={`${t('input')} ${s.tokens.input.toLocaleString(getLocale())} · ${t('output')} ${s.tokens.output.toLocaleString(getLocale())} · ${t('cacheRead')} ${s.tokens.cacheRead.toLocaleString(getLocale())} · ${t('cacheWrite')} ${s.tokens.cacheWrite.toLocaleString(getLocale())}`}>{fmtNum(totalTokens(s.tokens))}
+            <span className="muted small"> {t('input')} {fmtNum(s.tokens.input)} · {t('output')} {fmtNum(s.tokens.output)} · {t('cache')} {fmtNum(s.tokens.cacheRead)}</span></dd></div>
+          <div><dt>{t('cost')}</dt><dd>{fmtCost(s.costUsd)}</dd></div>
+          <div><dt>{t('events')}</dt><dd>{s.eventCount}</dd></div>
+          <div><dt>{t('started')}</dt><dd title={new Date(s.startedAt).toLocaleString(getLocale())}>{fmtDateTime(s.startedAt)} <span className="muted small">({t('duration', { count: Math.max(1, Math.round(dur / 60000)) })})</span></dd></div>
+          <div><dt>{t('lastActivity')}</dt><dd>{relTime(s.lastEventAt, now)}</dd></div>
         </dl>
       </header>
 
       <div className="toolbar">
-        <Segmented<Tab> label="Chi tiết session" value={tab} onChange={setTab} options={[
-          { value: 'timeline', label: <><Icon name="list-flat" />Timeline{events && <span className="count tnum">{events.length}</span>}</> },
+        <Segmented<Tab> label={t('sessionDetails')} value={tab} onChange={setTab} options={[
+          { value: 'timeline', label: <><Icon name="list-flat" />{t('timeline')}{events && <span className="count tnum">{events.length}</span>}</> },
           { value: 'tasks', label: <><Icon name="checklist" />Tasks<span className="count tnum">{tasks.length}</span></> },
           { value: 'files', label: <><Icon name="files" />Files<span className="count tnum">{files.length}</span></> },
         ]} />
@@ -65,10 +66,10 @@ export default function SessionDetail({ id, onBack }: { id: string; onBack: () =
 }
 
 const BackBtn = ({ onBack }: { onBack: () => void }) =>
-  <button className="link-btn back" onClick={onBack}><Icon name="arrow-left" />Quay lại</button>;
+  <button className="link-btn back" onClick={onBack}><Icon name="arrow-left" />{t('back')}</button>;
 
 const KINDS: EventKind[] = ['prompt', 'reply', 'tool', 'error', 'system'];
-const KIND_LABEL: Record<EventKind, string> = { prompt: 'Prompt', reply: 'Reply', tool: 'Tool', error: 'Error', system: 'System' };
+const KIND_LABEL: Record<EventKind, string> = { prompt: t('prompt'), reply: t('reply'), tool: t('tool'), error: t('error'), system: t('system') };
 
 function Timeline({ events, root }: { events?: TimelineEvent[]; root?: string }) {
   const { openFile } = useApp();
@@ -76,13 +77,13 @@ function Timeline({ events, root }: { events?: TimelineEvent[]; root?: string })
   const [limit, setLimit] = useState(PAGE);
   const list = useMemo(() => (events ?? []).filter(e => kinds.has(e.kind)).sort((a, b) => a.at - b.at), [events, kinds]);
   if (!events) return <div className="card timeline">{Array.from({ length: 6 }, (_, i) => <div key={i} className="sk line" style={{ margin: 12 }} />)}</div>;
-  if (!events.length) return <Empty icon="list-flat" title="Chưa có event" />;
+  if (!events.length) return <Empty icon="list-flat" title={t('noEvents')} />;
   // newest at the bottom like a chat; show the latest `limit`
   const shown = list.slice(Math.max(0, list.length - limit));
   let lastDay = '';
   return (
     <>
-      <div className="chips small-chips" role="group" aria-label="Lọc loại event">
+      <div className="chips small-chips" role="group" aria-label={t('filterEvents')}>
         {KINDS.map(k => (
           <button key={k} className={cx('chip', kinds.has(k) && 'active')} aria-pressed={kinds.has(k)}
             onClick={() => setKinds(prev => { const n = new Set(prev); n.has(k) ? n.delete(k) : n.add(k); return n.size ? n : new Set(KINDS); })}>
@@ -91,10 +92,10 @@ function Timeline({ events, root }: { events?: TimelineEvent[]; root?: string })
         ))}
       </div>
       <div className="card timeline">
-        {list.length > limit && <button className="more-btn" onClick={() => setLimit(l => l + PAGE)}>Hiện thêm event cũ hơn ({list.length - limit})</button>}
+        {list.length > limit && <button className="more-btn" onClick={() => setLimit(l => l + PAGE)}>{t('olderEvents', { count: list.length - limit })}</button>}
         <ol>
           {shown.map((e, i) => {
-            const day = new Date(e.at).toLocaleDateString('vi-VN');
+            const day = new Date(e.at).toLocaleDateString(getLocale());
             const sep = day !== lastDay; lastDay = day;
             return (
               <li key={i} className={cx('ev', `ev-${e.kind}`)}>
@@ -119,11 +120,11 @@ function Timeline({ events, root }: { events?: TimelineEvent[]; root?: string })
 }
 
 function SessionTasks({ tasks }: { tasks: ReturnType<typeof useApp>['snap']['tasks'] }) {
-  if (!tasks.length) return <Empty icon="checklist" title="Session này không có task" hint="Task đến từ TodoWrite / plan của agent." />;
+  if (!tasks.length) return <Empty icon="checklist" title={t('sessionNoTasks')} hint={t('sessionTaskHint')} />;
   const done = tasks.filter(t => t.status === 'done').length;
   return (
     <div className="card pad">
-      <div className="row-between small"><span className="muted">Tiến độ</span><span className="tnum">{done}/{tasks.length}</span></div>
+      <div className="row-between small"><span className="muted">{t('progress')}</span><span className="tnum">{done}/{tasks.length}</span></div>
       <Progress done={done} total={tasks.length} />
       <ul className="task-list">
         {tasks.map(t => <li key={t.id} className={cx(`ts-${t.status}`)}><TaskStatusIcon status={t.status} /><span>{t.text}</span></li>)}
@@ -134,7 +135,7 @@ function SessionTasks({ tasks }: { tasks: ReturnType<typeof useApp>['snap']['tas
 
 function SessionFiles({ files, root }: { files: ReturnType<typeof useApp>['snap']['artifacts']; root?: string }) {
   const { openFile, previewMd, now } = useApp();
-  if (!files.length) return <Empty icon="files" title="Session chưa chạm file nào" />;
+  if (!files.length) return <Empty icon="files" title={t('sessionNoFiles')} />;
   const sorted = [...files].sort((a, b) => b.at - a.at);
   return (
     <div className="card list">
@@ -145,7 +146,7 @@ function SessionFiles({ files, root }: { files: ReturnType<typeof useApp>['snap'
           <button className="file-link" onClick={() => openFile(a.path)} title={a.path}><span className="strong">{basename(a.path)}</span> <span className="muted small">{shortPath(a.path, root)}</span></button>
           <span className="spacer" />
           <span className="muted small tnum">{relTime(a.at, now)}</span>
-          {a.isMarkdown && <button className="btn secondary sm" onClick={() => previewMd(a.path)}><Icon name="open-preview" />Preview</button>}
+          {a.isMarkdown && <button className="btn secondary sm" onClick={() => previewMd(a.path)}><Icon name="open-preview" />{t('preview')}</button>}
         </div>
       ))}
     </div>
@@ -153,6 +154,6 @@ function SessionFiles({ files, root }: { files: ReturnType<typeof useApp>['snap'
 }
 
 export function OpBadge({ op }: { op: 'create' | 'edit' | 'read' }) {
-  const label = { create: 'create', edit: 'edit', read: 'read' }[op];
+  const label = t(op);
   return <span className={cx('op', `op-${op}`)}>{label}</span>;
 }

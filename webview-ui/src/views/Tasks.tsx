@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useMemo, useState } from 'react';
 import type { AgentTask, TaskStatus } from '../types';
 import { useApp } from '../state';
@@ -5,9 +6,9 @@ import { basename, cx, relTime } from '../util';
 import { AgentMark, Empty, Icon, ProjectLink, Segmented } from '../ui';
 
 const COLS: { id: TaskStatus; label: string; icon: string }[] = [
-  { id: 'pending', label: 'Pending', icon: 'circle-large-outline' },
-  { id: 'in_progress', label: 'In progress', icon: 'loading' },
-  { id: 'done', label: 'Done', icon: 'pass-filled' },
+  { id: 'pending', label: t('pending'), icon: 'circle-large-outline' },
+  { id: 'in_progress', label: t('inProgress'), icon: 'loading' },
+  { id: 'done', label: t('done'), icon: 'pass-filled' },
 ];
 const CAP = 60;
 
@@ -30,15 +31,15 @@ export default function Tasks() {
       <div className="toolbar">
         <label className="search">
           <Icon name="search" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm task…" aria-label="Tìm task" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder={t('searchTasks')} aria-label={t('findTasks')} />
         </label>
-        <Segmented label="Nguồn task" value={src} onChange={setSrc} options={[
-          { value: 'all', label: 'Tất cả' }, { value: 'agent', label: <><Icon name="hubot" />Agent</> }, { value: 'markdown', label: <><Icon name="markdown" />Markdown</> },
+        <Segmented label={t('taskSource')} value={src} onChange={setSrc} options={[
+          { value: 'all', label: t('all') }, { value: 'agent', label: <><Icon name="hubot" />Agent</> }, { value: 'markdown', label: <><Icon name="markdown" />Markdown</> },
         ]} />
         <span className="spacer" />
         <span className="muted small tnum">{tasks.length} task</span>
       </div>
-      {!tasks.length ? <Empty icon="checklist" title="Không có task" hint="Task lấy từ TodoWrite/plan của agent và checkbox trong file .md." /> : (
+      {!tasks.length ? <Empty icon="checklist" title={t('noTasks')} hint={t('taskSourceHint')} /> : (
         <div className="kanban">
           {COLS.map(c => {
             const items = tasks.filter(t => t.status === c.id);
@@ -47,8 +48,8 @@ export default function Tasks() {
                 <header className="kcol-head"><TaskStatusIcon status={c.id} />{c.label}<span className="count tnum">{items.length}</span></header>
                 <div className="kcol-body">
                   {items.slice(0, CAP).map(t => <TaskCard key={t.id} t={t} />)}
-                  {items.length > CAP && <div className="muted small center">+{items.length - CAP} task khác</div>}
-                  {!items.length && <div className="kcol-empty muted small">Trống</div>}
+                  {items.length > CAP && <div className="muted small center">{t('extraTasks', { count: items.length - CAP })}</div>}
+                  {!items.length && <div className="kcol-empty muted small">{t('empty')}</div>}
                 </div>
               </section>
             );

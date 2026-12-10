@@ -1,0 +1,24 @@
+import { t } from '../i18n';
+import type { Snapshot } from '../types';
+
+const labels: Partial<Record<string, Parameters<typeof t>[0]>> = {
+  '5h': 'quotaFiveHours', '7d': 'quotaSevenDays', Primary: 'quotaPrimary', Secondary: 'quotaSecondary',
+};
+
+export function localizedSnapshot(snapshot: Snapshot): Snapshot {
+  return {
+    ...snapshot,
+    quotas: snapshot.quotas.map(quota => {
+      const { note } = quota;
+      return {
+        ...quota,
+        note: note === 'quotaClaude' || note === 'quotaGemini' ? t(note)
+          : note?.startsWith('quotaReached:') ? t('quotaReached', { type: note.slice('quotaReached:'.length) }) : note,
+        windows: quota.windows.map(window => {
+          const key = labels[window.label];
+          return { ...window, label: key ? t(key) : window.label };
+        }),
+      };
+    }),
+  };
+}

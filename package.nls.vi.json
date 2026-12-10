@@ -1,0 +1,18 @@
+{
+  "containerHub": "AI Agent Hub",
+  "containerPanel": "Agent Hub",
+  "viewSessions": "Dự án và phiên",
+  "viewQuick": "Xem nhanh",
+  "openDashboard": "AI Agent Hub: Mở bảng điều khiển",
+  "quickView": "AI Agent Hub: Xem nhanh (hạn mức và phiên)",
+  "togglePanel": "AI Agent Hub: Bật/tắt bảng xem nhanh",
+  "refresh": "AI Agent Hub: Quét lại",
+  "openSession": "AI Agent Hub: Mở phiên",
+  "importChatGPT": "AI Agent Hub: Nhập dữ liệu xuất từ ChatGPT (conversations.json)",
+  "lookbackDays": "Chỉ tải các phiên được sửa đổi trong số ngày gần đây.",
+  "claudeDir": "Thay đổi đường dẫn ~/.claude",
+  "codexDir": "Thay đổi đường dẫn ~/.codex",
+  "geminiDir": "Thay đổi đường dẫn ~/.gemini",
+  "runningWindowSec": "Phiên được ghi trong khoảng thời gian này (tính bằng giây) được xem là đang hoạt động.",
+  "language": "Ngôn ngữ cho thanh trạng thái, thông báo và giao diện web của Vigil. Chế độ tự động dùng tiếng Việt nếu ngôn ngữ hiển thị của VS Code bắt đầu bằng “vi”, và tiếng Anh trong các trường hợp còn lại."
+}

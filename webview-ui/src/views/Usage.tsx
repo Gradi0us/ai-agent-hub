@@ -1,3 +1,4 @@
+import { getLocale, t } from '../i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AgentKind } from '../types';
 import { useApp } from '../state';
@@ -39,9 +40,9 @@ export default function Usage() {
   return (
     <div className="page">
       <div className="toolbar">
-        <Segmented<Metric> label="Chỉ số" value={metric} onChange={setMetric} options={[{ value: 'tokens', label: <><Icon name="symbol-numeric" />Tokens</> }, { value: 'cost', label: <><Icon name="credit-card" />Cost</> }]} />
+        <Segmented<Metric> label={t('metric')} value={metric} onChange={setMetric} options={[{ value: 'tokens', label: <><Icon name="symbol-numeric" />{t('token')}</> }, { value: 'cost', label: <><Icon name="credit-card" />{t('cost')}</> }]} />
         <span className="spacer" />
-        <span className="muted small">14 ngày gần nhất</span>
+        <span className="muted small">{t('last14Days')}</span>
       </div>
 
       <div className="agent-totals">
@@ -50,17 +51,17 @@ export default function Usage() {
             <div className="kpi-label"><AgentMark agent={x.a} />{AGENT_LABEL[x.a]}</div>
             <div className="kpi-value tnum">{fmt(x[metric])}</div>
             <div className="share"><div style={{ width: `${grand ? (x[metric] / grand) * 100 : 0}%` }} /></div>
-            <div className="muted small tnum">{x.sessions} session · {metric === 'cost' ? fmtNum(x.tokens) + ' tokens' : fmtCost(x.cost)}</div>
+            <div className="muted small tnum">{t('sessionCount', { count: x.sessions })} · {metric === 'cost' ? t('tokenCount', { count: fmtNum(x.tokens) }) : fmtCost(x.cost)}</div>
           </div>
         ))}
       </div>
 
-      <Section title={metric === 'cost' ? 'Cost theo ngày' : 'Tokens theo ngày'} icon="graph" right={<Legend agents={shownAgents} />}>
-        {matrix.every(m => m.total === 0) ? <Empty icon="graph" title="Chưa có dữ liệu usage" /> : <StackedBars matrix={matrix} agents={shownAgents} fmt={fmt} />}
+      <Section title={metric === 'cost' ? t('dailyCost') : t('dailyTokens')} icon="graph" right={<Legend agents={shownAgents} />}>
+        {matrix.every(m => m.total === 0) ? <Empty icon="graph" title={t('noUsage')} /> : <StackedBars matrix={matrix} agents={shownAgents} fmt={fmt} />}
       </Section>
 
-      <Section title="Top project" icon="flame" right={<span className="muted small">theo {metric === 'cost' ? 'cost' : 'tokens'}, toàn bộ session</span>}>
-        {!topProjects.length ? <Empty icon="repo" title="Chưa có project" /> : (
+      <Section title={t('topProjects')} icon="flame" right={<span className="muted small">{t(metric === 'cost' ? 'usageRankingCost' : 'usageRankingTokens')}</span>}>
+        {!topProjects.length ? <Empty icon="repo" title={t('noProject')} /> : (
           <div className="card list">
             {topProjects.map((p, i) => (
               <div key={p.pid} className="top-row">
@@ -89,7 +90,7 @@ function niceMax(v: number) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
 }
 
-export function StackedBars({ matrix, agents, fmt, label = 'Biểu đồ cột chồng theo ngày và agent', wholeNumbers = false }: {
+export function StackedBars({ matrix, agents, fmt, label = t('stackedChart'), wholeNumbers = false }: {
   matrix: { day: string; row: Record<AgentKind, number>; total: number }[];
   agents: AgentKind[];
   fmt: (n: number) => string;
@@ -130,16 +131,16 @@ export function StackedBars({ matrix, agents, fmt, label = 'Biểu đồ cột c
                 const y0 = y(acc), y1 = y(acc + v); acc += v;
                 return <rect className="chart-bar" key={a} x={x} y={y1} width={w} height={Math.max(0, y0 - y1 - 1)} fill={AGENT_COLOR[a]} rx={1.5} />;
               })}
-              {(i % 2 === matrix.length % 2 || matrix.length <= 8) && <text x={x + w / 2} y={H - 6} className="axis" textAnchor="middle">{m.day.slice(8)}/{m.day.slice(5, 7)}</text>}
+              {(i % 2 === matrix.length % 2 || matrix.length <= 8) && <text x={x + w / 2} y={H - 6} className="axis" textAnchor="middle">{new Date(`${m.day}T00:00:00`).toLocaleDateString(getLocale(), { month: '2-digit', day: '2-digit' })}</text>}
             </g>
           );
         })}
       </svg>
       {h && (
         <div className="chart-tip tnum" style={{ left: `${Math.min(78, ((L + (hover! + 0.5) * bw) / W) * 100)}%` }}>
-          <div className="strong">{h.day}</div>
+          <div className="strong">{new Date(`${h.day}T00:00:00`).toLocaleDateString(getLocale())}</div>
           {agents.filter(a => h.row[a]).map(a => <div key={a} className="tip-row"><AgentMark agent={a} />{AGENT_LABEL[a]}<span className="spacer" />{fmt(h.row[a])}</div>)}
-          <div className="tip-row strong">Tổng<span className="spacer" />{fmt(h.total)}</div>
+          <div className="tip-row strong">{t('total')}<span className="spacer" />{fmt(h.total)}</div>
         </div>
       )}
     </div>

@@ -1,0 +1,18 @@
+{
+  "containerHub": "AI Agent Hub",
+  "containerPanel": "Agent Hub",
+  "viewSessions": "Projects & Sessions",
+  "viewQuick": "Quick View",
+  "openDashboard": "AI Agent Hub: Open Dashboard",
+  "quickView": "AI Agent Hub: Quick View (quota & sessions)",
+  "togglePanel": "AI Agent Hub: Toggle Quick Panel",
+  "refresh": "AI Agent Hub: Rescan",
+  "openSession": "AI Agent Hub: Open Session",
+  "importChatGPT": "AI Agent Hub: Import ChatGPT export (conversations.json)",
+  "lookbackDays": "Only load sessions modified within this many days.",
+  "claudeDir": "Override ~/.claude",
+  "codexDir": "Override ~/.codex",
+  "geminiDir": "Override ~/.gemini",
+  "runningWindowSec": "A session written within this window counts as live.",
+  "language": "Language for Vigil's status bar, notifications, and webviews. Auto uses Vietnamese when the VS Code display language starts with “vi”, and English otherwise."
+}

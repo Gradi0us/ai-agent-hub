@@ -1,14 +1,15 @@
+import { t } from './i18n';
 import type { CSSProperties } from 'react';
 import type { AgentKind, Quota } from './types';
 import { AgentMark } from './ui';
 import { AGENT_COLOR, AGENT_LABEL, cx, fmtNum } from './util';
 
 function resetIn(at: number, now: number) {
-  if (at <= now) return 'Đã đến giờ đặt lại';
+  if (at <= now) return t('resetDue');
   const minutes = Math.ceil((at - now) / 60_000);
-  if (minutes < 60) return `Đặt lại sau ${minutes} phút`;
-  if (minutes < 1440) return `Đặt lại sau ${Math.floor(minutes / 60)}g ${minutes % 60}p`;
-  return `Đặt lại sau ${Math.floor(minutes / 1440)} ngày ${Math.floor(minutes % 1440 / 60)}g`;
+  if (minutes < 60) return t('resetMinutes', { minutes });
+  if (minutes < 1440) return t('resetHours', { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
+  return t('resetDays', { days: Math.floor(minutes / 1440), hours: Math.floor(minutes % 1440 / 60) });
 }
 
 export default function QuotaCard({ agent, quota, now, compact = false }: {
@@ -20,14 +21,14 @@ export default function QuotaCard({ agent, quota, now, compact = false }: {
         <AgentMark agent={agent} />
         <strong>{AGENT_LABEL[agent]}</strong>
         {!compact && quota?.plan && <span className="quota-plan">{quota.plan}</span>}
-        {quota && <span className="quota-source">{quota.source === 'official' ? 'chính xác' : 'ước tính'}</span>}
+        {quota && <span className="quota-source">{quota.source === 'official' ? t('official') : t('estimated')}</span>}
       </div>
-      {!quota?.windows.length && <span className="muted small">Chưa có hạn mức</span>}
+      {!quota?.windows.length && <span className="muted small">{t('noQuota')}</span>}
       {quota?.windows.map((window, index) => {
         const { usedPercent, tokens, resetsAt } = window;
         const pct = usedPercent == null ? undefined : Math.max(0, Math.min(100, usedPercent));
         const tone = pct == null ? 'est' : pct >= 90 ? 'danger' : pct >= 70 ? 'warn' : 'ok';
-        const tokenLabel = tokens == null ? '' : `${fmtNum(tokens)} token`;
+        const tokenLabel = tokens == null ? '' : t('tokenCount', { count: fmtNum(tokens) });
         const detail = [resetsAt != null && resetIn(resetsAt, now), pct != null && tokenLabel].filter(Boolean).join(' · ');
         return (
           <div key={`${window.label}-${index}`} className="quota-row">

@@ -1,3 +1,4 @@
+import { localizedSnapshot } from './localizedQuota';
 import * as vscode from 'vscode';
 import { Store } from '../core/store';
 import { FromWebview, ToWebview } from '../types';
@@ -15,7 +16,7 @@ export class QuickPanelProvider implements vscode.WebviewViewProvider {
   resolveWebviewView(view: vscode.WebviewView) {
     this.view = view;
     view.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(this.ctx.extensionUri, 'webview-ui', 'dist')] };
-    view.webview.html = webviewHtml(view.webview, this.ctx.extensionUri, 'quick');
+    this.reload();
     view.webview.onDidReceiveMessage((m: FromWebview) => {
       if (m.type === 'ready') this.push();
       else if (m.type === 'refresh') void vscode.commands.executeCommand('aiAgentHub.refresh');
@@ -25,11 +26,15 @@ export class QuickPanelProvider implements vscode.WebviewViewProvider {
     view.onDidDispose(() => { this.view = undefined; });
   }
 
+  reload() {
+    if (this.view) this.view.webview.html = webviewHtml(this.view.webview, this.ctx.extensionUri, 'quick');
+  }
+
   get visible() { return !!this.view?.visible; }
 
   private push() {
     if (!this.view?.visible) return;
-    const m: ToWebview = { type: 'snapshot', data: this.store.snapshot() };
+    const m: ToWebview = { type: 'snapshot', data: localizedSnapshot(this.store.snapshot()) };
     void this.view.webview.postMessage(m);
   }
 }

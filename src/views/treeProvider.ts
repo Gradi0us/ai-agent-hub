@@ -1,3 +1,4 @@
+import { getLocale, t } from '../i18n';
 import * as vscode from 'vscode';
 import { Store } from '../core/store';
 import { AgentKind, Session, SessionStatus } from '../types';
@@ -14,13 +15,19 @@ const STATUS_ICON: Record<SessionStatus, [string, string?]> = {
 
 export function ago(ms: number): string {
   const s = Math.max(0, (Date.now() - ms) / 1000);
-  if (s < 60) return 'vừa xong'; if (s < 3600) return `${Math.floor(s / 60)} phút`; if (s < 86400) return `${Math.floor(s / 3600)} giờ`; return `${Math.floor(s / 86400)} ngày`;
+  if (s < 60) return t('justNow');
+  const relative = new Intl.RelativeTimeFormat(getLocale());
+  if (s < 3600) return relative.format(-Math.floor(s / 60), 'minute');
+  if (s < 86400) return relative.format(-Math.floor(s / 3600), 'hour');
+  return relative.format(-Math.floor(s / 86400), 'day');
 }
 
 export class SessionTreeProvider implements vscode.TreeDataProvider<Node> {
   private _onDidChange = new vscode.EventEmitter<void>();
   readonly onDidChangeTreeData = this._onDidChange.event;
-  constructor(private store: Store) { store.onChange(() => this._onDidChange.fire()); }
+  constructor(private store: Store) { store.onChange(() => this.refresh()); }
+
+  refresh() { this._onDidChange.fire(); }
 
   private sessions(): Session[] { return [...this.store.sessions.values()].map(s => ({ ...s, status: this.store.computeStatus(s) })); }
 
@@ -46,7 +53,7 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<Node> {
       const mine = ss.filter(s => s.projectId === n.id);
       const live = mine.filter(s => s.status === 'running' || s.status === 'waiting').length;
       const it = new vscode.TreeItem(p?.name ?? n.id, live ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
-      it.description = `${live ? `● ${live} live · ` : ''}${mine.length} sessions`;
+      it.description = `${live ? `● ${t('live', { count: live })} · ` : ''}${t('sessions', { count: mine.length })}`;
       it.tooltip = p?.path; it.iconPath = new vscode.ThemeIcon(live ? 'folder-active' : 'folder');
       return it;
     }
@@ -57,13 +64,13 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<Node> {
       return it;
     }
     const s = ss.find(x => x.id === n.id)!;
-    const it = new vscode.TreeItem(s?.title || 'Untitled', vscode.TreeItemCollapsibleState.None);
+    const it = new vscode.TreeItem(s?.title || t('untitled'), vscode.TreeItemCollapsibleState.None);
     if (!s) return it;
     const [icon, color] = STATUS_ICON[s.status];
     it.iconPath = new vscode.ThemeIcon(icon, color ? new vscode.ThemeColor(color) : undefined);
-    it.description = `${s.status} · ${ago(s.lastEventAt)}${s.costUsd ? ` · $${s.costUsd.toFixed(2)}` : ''}`;
-    it.tooltip = new vscode.MarkdownString(`**${s.title}**\n\n${s.agent} · ${s.model ?? ''}\n\n${s.eventCount} events · ${(s.tokens.input + s.tokens.output).toLocaleString()} tokens`);
-    it.command = { command: 'aiAgentHub.openSession', title: 'Open', arguments: [s.id] };
+    it.description = `${t(s.status)} · ${ago(s.lastEventAt)}${s.costUsd ? ` · $${s.costUsd.toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ''}`;
+    it.tooltip = new vscode.MarkdownString(`**${s.title}**\n\n${s.agent} · ${s.model ?? ''}\n\n${t('events', { count: s.eventCount })} · ${t('tokens', { count: s.tokens.input + s.tokens.output })}`);
+    it.command = { command: 'aiAgentHub.openSession', title: t('open'), arguments: [s.id] };
     return it;
   }
 }
