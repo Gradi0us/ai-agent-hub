@@ -54,21 +54,7 @@ export class HubStatusBar implements vscode.Disposable {
     const hot = snap.quotas.some(q => q.windows.some(w => (w.usedPercent ?? 0) >= 80));
     this.item.backgroundColor = hot ? new vscode.ThemeColor('statusBarItem.warningBackground') : undefined;
 
-    const md = new vscode.MarkdownString(undefined, true);
-    md.isTrusted = true; md.supportThemeIcons = true;
-    md.appendMarkdown(`**$(hubot) AI Agent Hub** — ${running} đang chạy · ${waiting} chờ bạn · ${snap.stats.sessionsToday} session hôm nay\n\n`);
-    md.appendMarkdown(`---\n\n**Quota**\n\n`);
-    for (const q of snap.quotas) {
-      md.appendMarkdown(`${ICON[q.agent]} **${NAME[q.agent]}**${q.plan ? ` · ${q.plan}` : ''}${q.source === 'estimated' ? ' · _ước tính_' : ''}\n\n`);
-      for (const w of q.windows) md.appendMarkdown(`&nbsp;&nbsp;${quotaLine(q, w)}\n\n`);
-    }
-    const live = snap.sessions.filter(s => s.status === 'running' || s.status === 'waiting').slice(0, 6);
-    if (live.length) {
-      md.appendMarkdown(`---\n\n**Đang hoạt động**\n\n`);
-      for (const s of live) md.appendMarkdown(`${s.status === 'running' ? '$(sync~spin)' : '$(bell-dot)'} ${NAME[s.agent]} · ${this.projectName(s)} — ${s.title.slice(0, 50)} _(${ago(s.lastEventAt)})_\n\n`);
-    }
-    md.appendMarkdown(`---\n\n[$(layout-panel) Xem nhanh](command:aiAgentHub.togglePanel) · [$(dashboard) Mở Dashboard](command:aiAgentHub.openDashboard) · [$(list-flat) Danh sách](command:aiAgentHub.quickView) · [$(refresh) Rescan](command:aiAgentHub.refresh)`);
-    this.item.tooltip = md;
+    this.item.tooltip = `AI Agent Hub — ${running} đang chạy · ${waiting} chờ bạn · bấm để mở bảng xem nhanh`;
   }
 
   private projectName(s: Session) { return this.store.projects.get(s.projectId)?.name ?? '?'; }
