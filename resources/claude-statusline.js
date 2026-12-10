@@ -10,6 +10,9 @@ process.stdin.on('data', chunk => { raw += chunk; });
 process.stdin.on('end', () => {
   try {
     const input = JSON.parse(raw || '{}');
+    // keep the last raw input for diagnosis (no secrets expected; Claude passes session metadata)
+    fs.mkdirSync(path.join(os.homedir(), '.vigil'), { recursive: true });
+    fs.writeFileSync(path.join(os.homedir(), '.vigil', 'statusline-last-input.json'), raw);
     const limits = input.rate_limits;
     if (limits && typeof limits === 'object') {
       const dir = path.join(os.homedir(), '.vigil');
