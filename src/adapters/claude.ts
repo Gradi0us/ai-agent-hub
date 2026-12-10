@@ -108,7 +108,9 @@ export class ClaudeAdapter implements AgentAdapter {
           if (mid) mem.seenMsgIds.add(mid);
           const d = { input: +u.input_tokens || 0, output: +u.output_tokens || 0, cacheRead: +u.cache_read_input_tokens || 0, cacheWrite: +u.cache_creation_input_tokens || 0 };
           tok.input += d.input; tok.output += d.output; tok.cacheRead += d.cacheRead; tok.cacheWrite += d.cacheWrite;
-          cost += estimateCost(msg.model || mem.model, d);
+          const c = estimateCost(msg.model || mem.model, d);
+          cost += c;
+          (r.usage ??= []).push({ at, tokens: d.input + d.output + d.cacheWrite, cost: c, id: mid });
         }
         if (!Array.isArray(content)) continue;
         for (const b of content) {

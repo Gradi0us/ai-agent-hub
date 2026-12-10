@@ -83,7 +83,12 @@ export interface ParseResult {
   error?: boolean;
   resumeCommand?: string;
   quota?: Omit<Quota, 'agent'>;  // official rate-limit info when the agent logs it
+  /** timestamped usage: APPENDED for jsonl, REPLACES the session's list for json mode */
+  usage?: UsageEntry[];
 }
+
+/** One billed model response. tokens = input+output+cacheWrite (cache reads excluded); id dedupes across files. */
+export interface UsageEntry { at: number; tokens: number; cost: number; id?: string; }
 
 export interface Snapshot {
   generatedAt: number;

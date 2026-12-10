@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { AgentAdapter, clean, toMs, isMd, estimateCost } from './base';
-import { ParseResult, TimelineEvent, AgentTask, Artifact, TaskStatus } from '../types';
+import { ParseResult, TimelineEvent, AgentTask, Artifact, TaskStatus, UsageEntry } from '../types';
 
 /*
  * Gemini CLI layout (verified against gemini-cli bundle + real ~/.gemini):
@@ -129,6 +129,7 @@ export class GeminiAdapter implements AgentAdapter {
       let tasks: Omit<AgentTask, 'projectId' | 'sessionId'>[] | undefined;
       let title: string | undefined;
       let model: string | undefined;
+      const usage: UsageEntry[] = [];
       let error = false;
       const tok = { input: 0, output: 0, cacheRead: 0 };
       let fallbackAt = toMs(meta.startTime) ?? 0;
@@ -152,6 +153,8 @@ export class GeminiAdapter implements AgentAdapter {
               tok.input += Math.max(0, (Number(t.input) || 0) - cached);
               tok.cacheRead += cached;
               tok.output += (Number(t.output) || 0) + (Number(t.thoughts) || 0);
+              const ui = Math.max(0, (Number(t.input) || 0) - cached), uo = (Number(t.output) || 0) + (Number(t.thoughts) || 0);
+              usage.push({ at, tokens: ui + uo, cost: estimateCost(typeof m.model === 'string' ? m.model : model, { input: ui, output: uo, cacheRead: cached, cacheWrite: 0 }) });
             }
             for (const tc of Array.isArray(m.toolCalls) ? m.toolCalls : []) {
               if (!tc || typeof tc !== 'object') continue;
@@ -202,6 +205,7 @@ export class GeminiAdapter implements AgentAdapter {
         artifacts,
         tokens,
         costUsd: estimateCost(model, tokens),
+        usage,
         error: error || undefined,
         resumeCommand: isUuid ? `gemini --resume ${nativeId}` : undefined,
       };

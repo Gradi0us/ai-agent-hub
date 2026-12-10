@@ -1,6 +1,6 @@
 import * as path from 'path';
 import { AgentAdapter } from '../adapters/base';
-import { AgentKind, AgentTask, Artifact, ParseResult, Project, Quota, Session, SessionStatus, Snapshot, TimelineEvent } from '../types';
+import { AgentKind, AgentTask, Artifact, ParseResult, Project, Quota, Session, SessionStatus, Snapshot, TimelineEvent, UsageEntry } from '../types';
 
 const MAX_EVENTS_PER_SESSION = 3000;
 const AGENTS: AgentKind[] = ['claude', 'codex', 'gemini', 'chatgpt'];
@@ -21,7 +21,8 @@ export class Store {
   private adapterTitled = new Set<string>();
   officialQuota = new Map<AgentKind, Quota>();
   /** token usage samples for rolling-window quota estimates */
-  private samples: { agent: AgentKind; at: number; tokens: number }[] = [];
+  private usage = new Map<string, { agent: AgentKind; e: UsageEntry[] }>();
+  private seenUsageIds = new Set<string>();
   private listeners: (() => void)[] = [];
   private pending: NodeJS.Timeout | undefined;
 
@@ -77,10 +78,15 @@ export class Store {
       if (adapter.mode === 'json') s.tokens = { input: t.input ?? 0, output: t.output ?? 0, cacheRead: t.cacheRead ?? 0, cacheWrite: t.cacheWrite ?? 0 };
       else { s.tokens.input += t.input ?? 0; s.tokens.output += t.output ?? 0; s.tokens.cacheRead += t.cacheRead ?? 0; s.tokens.cacheWrite += t.cacheWrite ?? 0; }
     }
-    const tokDelta = s.tokens.input + s.tokens.output + s.tokens.cacheWrite - tokBefore;
-    if (tokDelta > 0) {
-      this.samples.push({ agent: adapter.kind, at: last?.at ?? mtime, tokens: tokDelta });
-      if (this.samples.length > 50_000) this.samples.splice(0, 10_000);
+    // timestamped usage (falls back to one entry at last event for adapters that don't emit it)
+    const entries = r.usage ?? ((r.tokens || r.costUsd) && adapter.mode === 'jsonl'
+      ? [{ at: last?.at ?? mtime, tokens: (r.tokens?.input ?? 0) + (r.tokens?.output ?? 0) + (r.tokens?.cacheWrite ?? 0), cost: r.costUsd ?? 0 }] : undefined);
+    if (entries) {
+      const slot = this.usage.get(sid) ?? { agent: adapter.kind, e: [] };
+      const fresh = entries.filter(x => !x.id || !this.seenUsageIds.has(x.id));
+      for (const x of fresh) if (x.id) this.seenUsageIds.add(x.id);
+      slot.e = adapter.mode === 'json' && r.usage ? [...entries] : slot.e.concat(fresh);
+      this.usage.set(sid, slot);
     }
     if (r.costUsd != null) s.costUsd = adapter.mode === 'json' ? r.costUsd : s.costUsd + r.costUsd;
     if (r.error) s.lastEventKind = 'error';
@@ -98,7 +104,7 @@ export class Store {
 
   setMarkdownTasks(projectId: string, tasks: AgentTask[]) { this.mdTasks.set(projectId, tasks); this.emit(); }
   touch() { this.emit(); }
-  clear() { this.projects.clear(); this.sessions.clear(); this.events.clear(); this.agentTasks.clear(); this.mdTasks.clear(); this.artifacts.clear(); this.adapterTitled.clear(); this.officialQuota.clear(); this.samples = []; this.emit(); }
+  clear() { this.projects.clear(); this.sessions.clear(); this.events.clear(); this.agentTasks.clear(); this.mdTasks.clear(); this.artifacts.clear(); this.adapterTitled.clear(); this.officialQuota.clear(); this.usage.clear(); this.seenUsageIds.clear(); this.emit(); }
 
   computeStatus(s: Session, now = Date.now()): SessionStatus {
     const age = now - s.lastEventAt;
@@ -114,7 +120,7 @@ export class Store {
     const agents = new Set<AgentKind>([...this.sessions.values()].map(s => s.agent));
     for (const agent of AGENTS) {
       if (!agents.has(agent) || agent === 'chatgpt') continue;
-      const sum = (ms: number) => this.samples.filter(x => x.agent === agent && x.at >= now - ms).reduce((n, x) => n + x.tokens, 0);
+      const sum = (ms: number) => { let n = 0; for (const u of this.usage.values()) if (u.agent === agent) for (const x of u.e) if (x.at >= now - ms) n += x.tokens; return n; };
       const t5 = sum(5 * 3600_000), t7 = sum(7 * 86400_000);
       const off = this.officialQuota.get(agent);
       if (off) {
@@ -134,14 +140,21 @@ export class Store {
     const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
     const perAgent = Object.fromEntries(AGENTS.map(a => [a, { sessions: 0, tokens: 0, cost: 0 }])) as Snapshot['stats']['perAgent'];
     const dailyMap = new Map<string, { day: string; agent: AgentKind; tokens: number; cost: number }>();
-    let tokensToday = 0, costToday = 0, sessionsToday = 0;
+    let tokensToday = 0, costToday = 0;
+    const t0 = startToday.getTime(), cutoff = t0 - 13 * 86_400_000;
+    const dayKey = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const sessionsToday = sessions.filter(s => s.lastEventAt >= t0).length;
     for (const s of sessions) {
       const tok = s.tokens.input + s.tokens.output + s.tokens.cacheRead + s.tokens.cacheWrite;
       perAgent[s.agent].sessions++; perAgent[s.agent].tokens += tok; perAgent[s.agent].cost += s.costUsd;
-      if (s.lastEventAt >= startToday.getTime()) { sessionsToday++; tokensToday += tok; costToday += s.costUsd; }
-      const d = new Date(s.lastEventAt); const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const k = `${day}|${s.agent}`; const cur = dailyMap.get(k) ?? { day, agent: s.agent, tokens: 0, cost: 0 };
-      cur.tokens += tok; cur.cost += s.costUsd; dailyMap.set(k, cur);
+    }
+    // today + daily chart: bucket each billed response by its own timestamp, not by session's last activity
+    for (const { agent, e } of this.usage.values()) for (const x of e) {
+      if (x.at >= t0) { tokensToday += x.tokens; costToday += x.cost; }
+      if (x.at < cutoff) continue;
+      const day = dayKey(x.at), k = `${day}|${agent}`;
+      const cur = dailyMap.get(k) ?? { day, agent, tokens: 0, cost: 0 };
+      cur.tokens += x.tokens; cur.cost += x.cost; dailyMap.set(k, cur);
     }
     const allEvents: TimelineEvent[] = [];
     for (const s of sessions.slice(0, 40)) allEvents.push(...(this.events.get(s.id) ?? []).slice(-60));

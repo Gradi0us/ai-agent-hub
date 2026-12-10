@@ -106,9 +106,14 @@ export class CodexAdapter implements AgentAdapter {
               const t = p.info.total_token_usage;
               const cur: Totals = { input: +t.input_tokens || 0, cached: +t.cached_input_tokens || 0, output: (+t.output_tokens || 0) };
               const prev = mem.last ?? { input: 0, cached: 0, output: 0 };
-              if (cur.input >= prev.input && cur.output >= prev.output) {
-                tIn += cur.input - prev.input; tCached += cur.cached - prev.cached; tOut += cur.output - prev.output;
-              } else { tIn += cur.input; tCached += cur.cached; tOut += cur.output; } // counter reset
+              const dIn = cur.input >= prev.input && cur.output >= prev.output ? cur.input - prev.input : cur.input; // else counter reset
+              const dCached = cur.input >= prev.input && cur.output >= prev.output ? cur.cached - prev.cached : cur.cached;
+              const dOut = cur.input >= prev.input && cur.output >= prev.output ? cur.output - prev.output : cur.output;
+              tIn += dIn; tCached += dCached; tOut += dOut;
+              if (dIn + dOut > 0) {
+                const uncached = Math.max(0, dIn - dCached);
+                (r.usage ??= []).push({ at, tokens: uncached + dOut, cost: estimateCost(mem.model, { input: uncached, output: dOut, cacheRead: dCached, cacheWrite: 0 }) });
+              }
               mem.last = cur;
               const rl = p.rate_limits ?? p.info?.rate_limits;
               if (rl && typeof rl === 'object') {

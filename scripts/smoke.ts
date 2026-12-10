@@ -10,6 +10,7 @@ async function main() {
   await watcher.start();
   const snap = store.snapshot();
   console.log(`scan ${Date.now() - t0} ms, ${snap.sessions.length} sessions, ${snap.projects.length} projects`);
+  console.log('today: ' + snap.stats.tokensToday + ' tokens, $' + snap.stats.costToday.toFixed(2) + '; days: ' + snap.stats.daily.map(d => d.day.slice(5) + ':' + d.agent[0] + '=$' + d.cost.toFixed(0)).join(' '));
   for (const [agent, v] of Object.entries(snap.stats.perAgent)) console.log(`  ${agent}: ${v.sessions} sessions, ${v.tokens} tokens, $${v.cost.toFixed(2)}`);
   const proj = new Map(snap.projects.map(p => [p.id, p.name]));
   const recent = [...snap.sessions].sort((a, b) => b.lastEventAt - a.lastEventAt);
