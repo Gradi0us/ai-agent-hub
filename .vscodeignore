@@ -1,0 +1,6 @@
+**
+!dist/extension.js
+!webview-ui/dist/**
+!package.json
+!README.md
+!LICENSE
