@@ -629,3 +629,6 @@ body { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.agent-activity-model { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--vscode-foreground) 10%, transparent); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.agent-activity-project { max-width: 140px; font-weight: 600; opacity: .9; }

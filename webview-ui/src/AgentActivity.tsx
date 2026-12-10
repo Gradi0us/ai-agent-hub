@@ -1,19 +1,21 @@
 import { useMemo } from 'react';
 import { useActiveAgents } from './activityState';
 import { t } from './i18n';
-import type { Session, TimelineEvent } from './types';
+import type { Project, Session, TimelineEvent } from './types';
 import { AgentBadge, Icon } from './ui';
-import { AGENT_COLOR, cx, relTime } from './util';
+import { AGENT_COLOR, cx, modelLabel, relTime } from './util';
 
 const ROW_LIMIT = 4;
 
-export default function AgentActivity({ sessions, events, sessionEvents, now }: {
+export default function AgentActivity({ sessions, events, sessionEvents, now, projects = [] }: {
   sessions: Session[];
+  projects?: Project[];
   events: TimelineEvent[];
   sessionEvents?: ReadonlyMap<string, TimelineEvent[]>;
   now: number;
 }) {
   const count = useActiveAgents().size;
+  const projectName = useMemo(() => new Map(projects.map(p => [p.id, p.name] as const)), [projects]);
   const latest = useMemo(() => {
     const result = new Map<string, TimelineEvent>();
     for (const event of events) {
@@ -41,6 +43,8 @@ export default function AgentActivity({ sessions, events, sessionEvents, now }: 
             return (
               <li key={session.id} className="agent-activity-row">
                 <AgentBadge agent={session.agent} />
+                <span className="agent-activity-model" title={session.model ?? ''}>{modelLabel(session.model) || t('agentDefaultModel')}</span>
+                <span className="agent-activity-project ellipsis" title={projectName.get(session.projectId) ?? ''}>{projectName.get(session.projectId) ?? '—'}</span>
                 <span className="sr-only">{t(waiting ? 'waitingShort' : 'running')}</span>
                 <span className={cx('agent-activity-bar', waiting && 'is-waiting')} aria-hidden="true"
                   style={{ ['--activity-color' as string]: waiting ? 'var(--c-waiting)' : AGENT_COLOR[session.agent] }} />

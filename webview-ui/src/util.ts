@@ -63,3 +63,16 @@ export function shortPath(p: string, root?: string): string {
 export const isToday = (at: number) => new Date(at).toDateString() === new Date().toDateString();
 
 export function cx(...c: (string | false | undefined | null)[]) { return c.filter(Boolean).join(' '); }
+
+/** "claude-opus-5-5" → "Claude Opus 5.5", "gpt-6.2-sol" → "GPT 6.2 Sol" */
+export function modelLabel(model?: string): string {
+  if (!model) return '';
+  const parts = model.split(/[-_]/).filter(Boolean);
+  const out: string[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (/^\d+$/.test(p) && i + 1 < parts.length && /^\d+$/.test(parts[i + 1])) { out.push(`${p}.${parts[++i]}`); continue; }
+    out.push(/^gpt$/i.test(p) ? 'GPT' : /^\d/.test(p) ? p : p.charAt(0).toUpperCase() + p.slice(1));
+  }
+  return out.join(' ');
+}

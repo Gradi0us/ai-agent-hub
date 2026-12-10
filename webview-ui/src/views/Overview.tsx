@@ -19,7 +19,7 @@ export default function Overview({ live }: { live: Session[] }) {
 
   return (
     <div className="page">
-      <AgentActivity sessions={live} events={snap.events} sessionEvents={sessionEvents} now={now} />
+      <AgentActivity sessions={live} projects={snap.projects} events={snap.events} sessionEvents={sessionEvents} now={now} />
       <div className="kpis">
         <Kpi icon="pulse" label={t('running')} value={running} tone="running" hint={running ? t('runningHint') : t('noneRunning')} />
         <Kpi icon="bell-dot" label={t('waitingShort')} value={waiting.length} tone={waiting.length ? 'waiting' : undefined} hint={t('needsYouHint')} />

@@ -2,7 +2,7 @@
   "name": "vigil-agent-hub",
   "displayName": "Vigil — AI Agent Hub for Claude, Codex & Gemini",
   "description": "One dashboard for Claude Code, Codex (ChatGPT) and Gemini CLI sessions across all your projects: status, tasks, files and .md they produce.",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "publisher": "gradi0us",
   "license": "MIT",
   "engines": {

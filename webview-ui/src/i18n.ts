@@ -183,6 +183,7 @@ const messages = {
   needsReplyHint: ["Open a session to reply.", "Mở phiên để phản hồi."],
   openSessionButton: ["Open", "Mở"],
   agentsWorkingNow: ["Agents working now", "Agent đang làm việc"],
+  agentDefaultModel: ["Default model", "Model mặc định"],
   activeAgentCountOne: ["{count} agent", "{count} agent"],
   activeAgentCount: ["{count} agents", "{count} agent"],
   activityMore: ["+{count} more", "+{count} phiên nữa"],

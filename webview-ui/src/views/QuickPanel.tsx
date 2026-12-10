@@ -39,7 +39,7 @@ export default function QuickPanel() {
   return (
     <main className="quick tnum" aria-label="AI Agent Hub">
       <ActiveAgentsContext.Provider value={activeAgents}>
-      {snapshot && <AgentActivity sessions={live} events={snapshot.events} now={now} />}
+      {snapshot && <AgentActivity sessions={live} projects={snapshot.projects} events={snapshot.events} now={now} />}
       <section className="quick-section">
         <h2><Icon name="dashboard" /> {t('quota')}</h2>
         <div className="quick-quotas" aria-busy={!snapshot}>
