@@ -2,13 +2,15 @@ import { getLocale, t } from '../i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AgentKind } from '../types';
 import { useApp } from '../state';
-import { AGENTS, AGENT_COLOR, AGENT_LABEL, fmtCost, fmtNum, totalTokens } from '../util';
-import { AgentMark, Empty, Icon, ProjectLink, Section, Segmented } from '../ui';
+import { useActiveAgents } from '../activityState';
+import { AGENTS, AGENT_COLOR, cx, fmtCost, fmtNum, totalTokens } from '../util';
+import { AgentBadge, Empty, Icon, ProjectLink, Section, Segmented } from '../ui';
 
 type Metric = 'tokens' | 'cost';
 
 export default function Usage() {
   const { f, snap, agents } = useApp();
+  const activeAgents = useActiveAgents();
   const [metric, setMetric] = useState<Metric>('tokens');
   const fmt = metric === 'cost' ? fmtCost : fmtNum;
 
@@ -47,8 +49,9 @@ export default function Usage() {
 
       <div className="agent-totals">
         {perAgent.map(x => (
-          <div key={x.a} className="card agent-total" style={{ ['--agent' as string]: AGENT_COLOR[x.a] }}>
-            <div className="kpi-label"><AgentMark agent={x.a} />{AGENT_LABEL[x.a]}</div>
+          <div key={x.a} className={cx('card agent-total', !activeAgents.has(x.a) && 'agent-card-idle')}
+            style={{ ['--agent' as string]: activeAgents.has(x.a) ? AGENT_COLOR[x.a] : 'var(--muted)' }}>
+            <div className="kpi-label"><AgentBadge agent={x.a} plain /></div>
             <div className="kpi-value tnum">{fmt(x[metric])}</div>
             <div className="share"><div style={{ width: `${grand ? (x[metric] / grand) * 100 : 0}%` }} /></div>
             <div className="muted small tnum">{t('sessionCount', { count: x.sessions })} · {metric === 'cost' ? t('tokenCount', { count: fmtNum(x.tokens) }) : fmtCost(x.cost)}</div>
@@ -68,7 +71,8 @@ export default function Usage() {
                 <span className="rank tnum">{i + 1}</span>
                 <span className="top-name ellipsis"><ProjectLink id={p.pid} fallback={p.pid} /></span>
                 <div className="top-bar" aria-hidden>
-                  {shownAgents.map(a => p.byAgent[a] ? <span key={a} style={{ width: `${(p.byAgent[a] / topMax) * 100}%`, background: AGENT_COLOR[a] }} /> : null)}
+                  {shownAgents.map(a => p.byAgent[a] ? <span key={a} className={cx(!activeAgents.has(a) && 'agent-chart-idle')}
+                    style={{ width: `${(p.byAgent[a] / topMax) * 100}%`, background: AGENT_COLOR[a] }} /> : null)}
                 </div>
                 <span className="tnum top-val">{fmt(p[metric])}</span>
                 <span className="muted small tnum top-sub">{metric === 'cost' ? fmtNum(p.tokens) + ' tok' : fmtCost(p.cost)}</span>
@@ -82,7 +86,7 @@ export default function Usage() {
 }
 
 const Legend = ({ agents }: { agents: AgentKind[] }) =>
-  <div className="legend">{agents.map(a => <span key={a}><AgentMark agent={a} />{AGENT_LABEL[a]}</span>)}</div>;
+  <div className="legend">{agents.map(a => <AgentBadge key={a} agent={a} plain />)}</div>;
 
 function niceMax(v: number) {
   if (v <= 0) return 1;
@@ -97,6 +101,7 @@ export function StackedBars({ matrix, agents, fmt, label = t('stackedChart'), wh
   label?: string;
   wholeNumbers?: boolean;
 }) {
+  const activeAgents = useActiveAgents();
   const [hover, setHover] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(720);
@@ -129,7 +134,8 @@ export function StackedBars({ matrix, agents, fmt, label = t('stackedChart'), wh
               {agents.map(a => {
                 const v = m.row[a]; if (!v) return null;
                 const y0 = y(acc), y1 = y(acc + v); acc += v;
-                return <rect className="chart-bar" key={a} x={x} y={y1} width={w} height={Math.max(0, y0 - y1 - 1)} fill={AGENT_COLOR[a]} rx={1.5} />;
+                return <rect className={cx('chart-bar', !activeAgents.has(a) && 'agent-chart-idle')}
+                  key={a} x={x} y={y1} width={w} height={Math.max(0, y0 - y1 - 1)} fill={AGENT_COLOR[a]} rx={1.5} />;
               })}
               {(i % 2 === matrix.length % 2 || matrix.length <= 8) && <text x={x + w / 2} y={H - 6} className="axis" textAnchor="middle">{new Date(`${m.day}T00:00:00`).toLocaleDateString(getLocale(), { month: '2-digit', day: '2-digit' })}</text>}
             </g>
@@ -139,7 +145,7 @@ export function StackedBars({ matrix, agents, fmt, label = t('stackedChart'), wh
       {h && (
         <div className="chart-tip tnum" style={{ left: `${Math.min(78, ((L + (hover! + 0.5) * bw) / W) * 100)}%` }}>
           <div className="strong">{new Date(`${h.day}T00:00:00`).toLocaleDateString(getLocale())}</div>
-          {agents.filter(a => h.row[a]).map(a => <div key={a} className="tip-row"><AgentMark agent={a} />{AGENT_LABEL[a]}<span className="spacer" />{fmt(h.row[a])}</div>)}
+          {agents.filter(a => h.row[a]).map(a => <div key={a} className="tip-row"><AgentBadge agent={a} plain /><span className="spacer" />{fmt(h.row[a])}</div>)}
           <div className="tip-row strong">{t('total')}<span className="spacer" />{fmt(h.total)}</div>
         </div>
       )}

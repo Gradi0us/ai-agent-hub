@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import type { Artifact } from '../types';
 import { useApp } from '../state';
 import { basename, relTime, shortPath } from '../util';
-import { AgentMark, Empty, Icon, ProjectLink, Section, Segmented } from '../ui';
+import { AgentBadge, Empty, Icon, ProjectLink, Section, Segmented } from '../ui';
 import { OpBadge } from './SessionDetail';
 
 const CAP = 50;
@@ -63,7 +63,7 @@ export default function Files() {
                         <span className="muted small ellipsis">{shortPath(a.path, p?.path)}</span>
                       </div>
                       <span className="spacer" />
-                      {s && <button className="link-btn small" onClick={() => openSession(s.id)} title={s.title}><AgentMark agent={s.agent} /><span className="ellipsis sess-ref">{s.title}</span></button>}
+                      {s && <button className="link-btn small" onClick={() => openSession(s.id)} title={s.title}><AgentBadge agent={s.agent} compact plain /><span className="ellipsis sess-ref">{s.title}</span></button>}
                       <span className="muted small tnum when">{relTime(a.at, now)}</span>
                       {a.isMarkdown && <button className="btn secondary sm" onClick={() => previewMd(a.path)}><Icon name="open-preview" />{t('preview')}</button>}
                       <button className="icon-btn" onClick={() => openFile(a.path)} aria-label={t('openFile')} title={t('openFile')}><Icon name="go-to-file" /></button>

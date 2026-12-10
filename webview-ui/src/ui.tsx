@@ -3,6 +3,7 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 import type { AgentKind, EventKind, SessionStatus } from './types';
 import { AGENT_COLOR, AGENT_LABEL, STATUS_LABEL, cx } from './util';
 import { useApp } from './state';
+import { useActiveAgents } from './activityState';
 
 export function ProjectLink({ id, fallback = '—' }: { id: string; fallback?: string }) {
   const { projectById, openProject } = useApp();
@@ -19,15 +20,26 @@ export const Icon = ({ name, className, title }: { name: string; className?: str
   <i className={cx('codicon', `codicon-${name}`, className)} aria-hidden={title ? undefined : true} title={title} />;
 
 export function AgentMark({ agent, size = 8 }: { agent: AgentKind; size?: number }) {
-  return <span className="agent-mark" style={{ width: size, height: size, background: AGENT_COLOR[agent] }} aria-hidden />;
+  const idle = !useActiveAgents().has(agent);
+  return <span className={cx('agent-mark', idle && 'agent-mark-idle')}
+    style={{ width: size, height: size, background: AGENT_COLOR[agent] }} aria-hidden />;
 }
 
-export function AgentBadge({ agent, compact }: { agent: AgentKind; compact?: boolean }) {
+export function AgentBadge({ agent, compact, plain }: { agent: AgentKind; compact?: boolean; plain?: boolean }) {
+  const idle = !useActiveAgents().has(agent);
   return (
-    <span className="agent-badge" style={{ ['--agent' as string]: AGENT_COLOR[agent] }}>
+    <span className={cx(plain ? 'agent-label' : 'agent-badge', idle && 'agent-idle')}
+      style={{ ['--agent' as string]: idle ? 'var(--muted)' : AGENT_COLOR[agent] }}>
       <AgentMark agent={agent} />{!compact && AGENT_LABEL[agent]}
+      {idle && <span className="agent-idle-label">{t('agentIdle')}</span>}
     </span>
   );
+}
+
+export function SupportLink({ compact = false }: { compact?: boolean }) {
+  return <a className="support-link" href="https://ko-fi.com/gradi0us" target="_blank" rel="noreferrer">
+    {compact ? t('koFiLink') : t('supportVigilMessage')}
+  </a>;
 }
 
 export function StatusDot({ status }: { status: SessionStatus }) {

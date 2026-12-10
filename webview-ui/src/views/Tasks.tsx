@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import type { AgentTask, TaskStatus } from '../types';
 import { useApp } from '../state';
 import { basename, cx, relTime } from '../util';
-import { AgentMark, Empty, Icon, ProjectLink, Segmented } from '../ui';
+import { AgentBadge, Empty, Icon, ProjectLink, Segmented } from '../ui';
 
 const COLS: { id: TaskStatus; label: string; icon: string }[] = [
   { id: 'pending', label: t('pending'), icon: 'circle-large-outline' },
@@ -72,7 +72,7 @@ function TaskCard({ t }: { t: AgentTask }) {
       {clickable ? <button className="tcard-text task-action" onClick={onClick}>{t.text}</button>
         : <div className="tcard-text">{t.text}</div>}
       <div className="tcard-meta small">
-        {s ? <><AgentMark agent={s.agent} /><span className="ellipsis">{s.title}</span></>
+        {s ? <><AgentBadge agent={s.agent} compact plain /><span className="ellipsis">{s.title}</span></>
           : <><Icon name="markdown" /><span className="ellipsis mono">{t.file ? `${basename(t.file)}:${t.line ?? ''}` : 'markdown'}</span></>}
       </div>
       <div className="tcard-meta small muted">

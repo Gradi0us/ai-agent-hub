@@ -2,8 +2,10 @@ import { t } from '../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { buildMockSnapshot } from '../mock';
 import QuotaCard from '../QuotaCard';
+import AgentActivity from '../AgentActivity';
+import { ActiveAgentsContext, useAgentActivity } from '../activityState';
 import type { AgentKind, Snapshot, ToWebview } from '../types';
-import { AgentBadge, AnimatedNumber, Icon, StatusDot } from '../ui';
+import { AgentBadge, AnimatedNumber, Icon, StatusDot, SupportLink } from '../ui';
 import { fmtCost, fmtNum, relTime, STATUS_LABEL } from '../util';
 import { inVsCode, post } from '../vscode';
 
@@ -31,12 +33,13 @@ export default function QuickPanel() {
     };
   }, []);
 
-  const live = useMemo(() => snapshot?.sessions.filter(s => s.status === 'running' || s.status === 'waiting')
-    .sort((a, b) => b.lastEventAt - a.lastEventAt) ?? [], [snapshot]);
+  const { activeAgents, live } = useAgentActivity(snapshot, now);
   const projects = useMemo(() => new Map(snapshot?.projects.map(p => [p.id, p.name])), [snapshot]);
 
   return (
     <main className="quick tnum" aria-label="AI Agent Hub">
+      <ActiveAgentsContext.Provider value={activeAgents}>
+      {snapshot && <AgentActivity sessions={live} events={snapshot.events} now={now} />}
       <section className="quick-section">
         <h2><Icon name="dashboard" /> {t('quota')}</h2>
         <div className="quick-quotas" aria-busy={!snapshot}>
@@ -81,14 +84,16 @@ export default function QuickPanel() {
             <div><dt>{t('cost')}</dt><dd><AnimatedNumber value={snapshot.stats.costToday} format={fmtCost} /></dd></div>
           </dl>
         ) : <div className="card sk quick-placeholder" aria-busy="true" />}
-        <div className="quick-actions">
+        <footer className="quick-actions">
           <button className="btn" onClick={() => post({ type: 'openDashboard' })}><Icon name="link-external" />{t('openDashboard')}</button>
           <button className="btn secondary" onClick={() => {
             post({ type: 'refresh' });
             if (!inVsCode) setSnapshot(buildMockSnapshot());
           }}><Icon name="refresh" />{t('rescanButton')}</button>
-        </div>
+          <SupportLink compact />
+        </footer>
       </section>
+      </ActiveAgentsContext.Provider>
     </main>
   );
 }

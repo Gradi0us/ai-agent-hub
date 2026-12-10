@@ -1,8 +1,9 @@
 import { t } from './i18n';
 import type { CSSProperties } from 'react';
 import type { AgentKind, Quota } from './types';
-import { AgentMark } from './ui';
-import { AGENT_COLOR, AGENT_LABEL, cx, fmtNum } from './util';
+import { useActiveAgents } from './activityState';
+import { AgentBadge } from './ui';
+import { AGENT_COLOR, cx, fmtNum } from './util';
 
 function resetIn(at: number, now: number) {
   if (at <= now) return t('resetDue');
@@ -15,11 +16,12 @@ function resetIn(at: number, now: number) {
 export default function QuotaCard({ agent, quota, now, compact = false }: {
   agent: AgentKind; quota?: Quota; now: number; compact?: boolean;
 }) {
+  const idle = !useActiveAgents().has(agent);
   return (
-    <article className="card quota-card" style={{ '--agent': AGENT_COLOR[agent] } as CSSProperties} title={quota?.note}>
+    <article className={cx('card quota-card', idle && 'agent-card-idle')}
+      style={{ '--agent': idle ? 'var(--muted)' : AGENT_COLOR[agent] } as CSSProperties} title={quota?.note}>
       <div className="quota-head">
-        <AgentMark agent={agent} />
-        <strong>{AGENT_LABEL[agent]}</strong>
+        <strong><AgentBadge agent={agent} plain /></strong>
         {!compact && quota?.plan && <span className="quota-plan">{quota.plan}</span>}
         {quota && <span className="quota-source">{quota.source === 'official' ? t('official') : t('estimated')}</span>}
       </div>

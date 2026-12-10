@@ -2,8 +2,9 @@ import { t } from '../i18n';
 import { useMemo, useState } from 'react';
 import type { AgentTask, Session, TaskStatus } from '../types';
 import { useApp } from '../state';
+import { useActiveAgents } from '../activityState';
 import { AgentBadge, AnimatedNumber, Chip, Empty, Icon, Progress, Section, Segmented, StatusDot } from '../ui';
-import { AGENTS, AGENT_COLOR, AGENT_LABEL, basename, fmtCost, fmtDateTime, fmtNum, relTime, shortPath } from '../util';
+import { AGENTS, AGENT_COLOR, AGENT_LABEL, basename, cx, fmtCost, fmtDateTime, fmtNum, relTime, shortPath } from '../util';
 import { TaskStatusIcon } from './Tasks';
 import { StackedBars } from './Usage';
 
@@ -19,6 +20,7 @@ const TASK_GROUPS: { id: TaskStatus; label: string }[] = [
 
 export default function ProjectDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const { snap, projectById, now, previewMd } = useApp();
+  const activeAgents = useActiveAgents();
   const [copyStatus, setCopyStatus] = useState('');
   const project = projectById.get(id);
   const path = id.startsWith('unknown:') ? undefined : project?.path;
@@ -83,7 +85,7 @@ export default function ProjectDetail({ id, onBack }: { id: string; onBack: () =
           <div className="kpi-label">{t('totalSessions')}</div>
           <div className="kpi-value tnum"><AnimatedNumber value={sessions.length} /></div>
           <div className="project-agent-counts muted small">
-            {perAgent.map(({ agent, count }) => <span key={agent}>{AGENT_LABEL[agent]} <AnimatedNumber value={count} /></span>)}
+            {perAgent.map(({ agent, count }) => <span key={agent}><AgentBadge agent={agent} plain /> <AnimatedNumber value={count} /></span>)}
           </div>
         </div>
         <div className="card kpi">
@@ -109,7 +111,8 @@ export default function ProjectDetail({ id, onBack }: { id: string; onBack: () =
       <Section title={t('perAgent')} icon="hubot">
         <div className="agent-totals">
           {perAgent.map(({ agent, count, cost, models, tokens }) => (
-            <div key={agent} className="card agent-total project-agent" style={{ borderTopColor: AGENT_COLOR[agent] }}>
+            <div key={agent} className={cx('card agent-total project-agent', !activeAgents.has(agent) && 'agent-card-idle')}
+              style={{ borderTopColor: activeAgents.has(agent) ? AGENT_COLOR[agent] : 'var(--muted)' }}>
               <div><AgentBadge agent={agent} /></div>
               <div className="tnum"><AnimatedNumber value={count} /> {t('sessionUnit')} · <AnimatedNumber value={tokens} format={fmtNum} /> {t('tokenUnit')}</div>
               <div className="muted small tnum">{t('cost')} <AnimatedNumber value={cost} format={fmtCost} /></div>
@@ -286,7 +289,7 @@ function ProjectTasks({ tasks }: { tasks: AgentTask[] }) {
                           : <span>{task.text}</span>}
                         <div className="muted small">{task.source === 'markdown'
                           ? (file ? `${basename(file)}${task.line ? `:${task.line}` : ''}` : 'Markdown')
-                          : (session ? AGENT_LABEL[session.agent] : 'Agent')}</div>
+                          : (session ? <AgentBadge agent={session.agent} plain /> : 'Agent')}</div>
                       </div>
                     </li>
                   );

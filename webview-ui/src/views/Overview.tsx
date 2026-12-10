@@ -2,12 +2,14 @@ import { getLocale, t } from '../i18n';
 import { useMemo, useState } from 'react';
 import type { AgentKind, Project, Session } from '../types';
 import QuotaCard from '../QuotaCard';
+import AgentActivity from '../AgentActivity';
+import { useActiveAgents } from '../activityState';
 import { useApp } from '../state';
-import { AGENTS, AGENT_COLOR, AGENT_LABEL, basename, cx, fmtCost, fmtNum, relTime, STATUS_LABEL } from '../util';
-import { AgentMark, AnimatedNumber, Empty, Icon, Progress, ProjectLink, Section, Sparkline, StatusDot } from '../ui';
+import { AGENTS, AGENT_COLOR, basename, cx, fmtCost, fmtNum, relTime, STATUS_LABEL } from '../util';
+import { AgentBadge, AnimatedNumber, Empty, Icon, Progress, ProjectLink, Section, Sparkline, StatusDot, SupportLink } from '../ui';
 
-export default function Overview() {
-  const { snap, f, now } = useApp();
+export default function Overview({ live }: { live: Session[] }) {
+  const { snap, f, now, sessionEvents } = useApp();
   const days = useMemo(() => [...new Set(snap.stats.daily.map(d => d.day))].sort(), [snap]);
   const series = (k: 'tokens' | 'cost') => days.map(day => f.daily.filter(d => d.day === day).reduce((n, d) => n + d[k], 0));
   const sessionsPerDay = days.map(day => f.sessions.filter(s => new Date(s.lastEventAt).toISOString().slice(0, 10) === day).length);
@@ -17,6 +19,7 @@ export default function Overview() {
 
   return (
     <div className="page">
+      <AgentActivity sessions={live} events={snap.events} sessionEvents={sessionEvents} now={now} />
       <div className="kpis">
         <Kpi icon="pulse" label={t('running')} value={running} tone="running" hint={running ? t('runningHint') : t('noneRunning')} />
         <Kpi icon="bell-dot" label={t('waitingShort')} value={waiting.length} tone={waiting.length ? 'waiting' : undefined} hint={t('needsYouHint')} />
@@ -40,6 +43,10 @@ export default function Overview() {
       <Section title={t('activity24h')} icon="pulse" right={<span className="muted small">{t('activityBin')}</span>}>
         <Swimlane />
       </Section>
+      <section className="card support-card">
+        <h2>{t('supportVigil')}</h2>
+        <SupportLink />
+      </section>
     </div>
   );
 }
@@ -57,20 +64,31 @@ function Kpi({ icon, label, value, format, hint, spark, tone }: { icon: string; 
 function WaitingStrip({ sessions }: { sessions: Session[] }) {
   const { openSession, now } = useApp();
   return (
-    <div className="waiting-strip" role="status">
-      <Icon name="bell-dot" />
-      <span className="strong">{t('needsReply')}</span>
-      <div className="waiting-list">
-        {sessions.slice(0, 4).map(s => (
-          <div key={s.id} className="project-waiting">
-            <ProjectLink id={s.projectId} />
-            <button className="link-btn" onClick={() => openSession(s.id)}>
-              <AgentMark agent={s.agent} /><span className="ellipsis">{s.title || t('untitled')}</span><span className="muted tnum">{relTime(s.lastEventAt, now)}</span>
-            </button>
-          </div>
+    <section className="waiting-strip">
+      <header className="waiting-head">
+        <span className="waiting-dot" aria-hidden="true" />
+        <h2>{t('needsReply')}</h2>
+        <span className="count tnum">{sessions.length}</span>
+        <span className="muted small">{t('needsReplyHint')}</span>
+      </header>
+      <div className="waiting-grid">
+        {sessions.map(session => (
+          <article key={session.id} className="card waiting-card">
+            <div className="waiting-card-meta">
+              <AgentBadge agent={session.agent} />
+              <ProjectLink id={session.projectId} />
+            </div>
+            <h3 className="waiting-title" title={session.title}>{session.title || t('untitled')}</h3>
+            <footer className="waiting-card-footer">
+              <button type="button" className="btn secondary sm" onClick={() => openSession(session.id)}>
+                {t('openSessionButton')}
+              </button>
+              <span className="muted small tnum">{relTime(session.lastEventAt, now)}</span>
+            </footer>
+          </article>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -111,8 +129,7 @@ function ProjectCard({ p, ss }: { p: Project; ss: Session[] }) {
         {byAgent.map(s => (
           <li key={s.id}>
             <button className="agent-row" onClick={() => openSession(s.id)} title={`${STATUS_LABEL[s.status]} · ${s.title}`}>
-              <AgentMark agent={s.agent} />
-              <span className="agent-row-name">{AGENT_LABEL[s.agent]}</span>
+              <AgentBadge agent={s.agent} plain />
               <StatusDot status={s.status} />
               <span className="ellipsis agent-row-title">{s.status === 'running' || s.status === 'waiting' ? s.title : relTime(s.lastEventAt, now)}</span>
             </button>
@@ -140,6 +157,7 @@ function ProjectCard({ p, ss }: { p: Project; ss: Session[] }) {
 
 function Swimlane() {
   const { f, now, sessionById } = useApp();
+  const activeAgents = useActiveAgents();
   const [hover, setHover] = useState<{ agent: AgentKind; bin: number; n: number } | null>(null);
   const BINS = 96, span = 24 * 3600_000, binMs = span / BINS, start = now - span;
   const grid = useMemo(() => {
@@ -161,8 +179,8 @@ function Swimlane() {
     <div className="card swim">
       {lanes.map(a => (
         <div className="swim-row" key={a}>
-          <div className="swim-label"><AgentMark agent={a} />{AGENT_LABEL[a]}</div>
-          <div className="swim-track" onMouseLeave={() => setHover(null)}>
+          <div className="swim-label"><AgentBadge agent={a} plain /></div>
+          <div className={cx('swim-track', !activeAgents.has(a) && 'agent-chart-idle')} onMouseLeave={() => setHover(null)}>
             {grid[a].map((n, i) => n > 0 && (
               <span key={i} className="swim-cell" onMouseEnter={() => setHover({ agent: a, bin: i, n })}
                 style={{ left: `${(i / BINS) * 100}%`, width: `${100 / BINS}%`, background: AGENT_COLOR[a], opacity: 0.25 + 0.75 * (n / max) }} />

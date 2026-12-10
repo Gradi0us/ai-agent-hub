@@ -176,6 +176,16 @@ const messages = {
   cacheRead: ["cache r", "đọc bộ nhớ đệm"],
   cacheWrite: ["cache w", "ghi bộ nhớ đệm"],
   tokenCount: ["{count} tokens", "{count} token"],
+  supportVigil: ["Support Vigil", "Ủng hộ Vigil"],
+  supportVigilMessage: ["Enjoying Vigil? Buy the author a coffee", "Thấy hữu ích? Mời tác giả ly cà phê"],
+  koFiLink: ["☕ Ko-fi", "☕ Ko-fi"],
+  agentIdle: ["Idle", "Nghỉ"],
+  needsReplyHint: ["Open a session to reply.", "Mở phiên để phản hồi."],
+  openSessionButton: ["Open", "Mở"],
+  agentsWorkingNow: ["Agents working now", "Agent đang làm việc"],
+  activeAgentCountOne: ["{count} agent", "{count} agent"],
+  activeAgentCount: ["{count} agents", "{count} agent"],
+  activityMore: ["+{count} more", "+{count} phiên nữa"],
 };
 
 export function t(key: keyof typeof messages, vars: Record<string, string | number> = {}): string {

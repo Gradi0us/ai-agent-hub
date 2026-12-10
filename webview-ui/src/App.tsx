@@ -3,9 +3,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { AgentKind, Snapshot, TimelineEvent, ToWebview } from './types';
 import { inVsCode, post, getUiState, setUiState } from './vscode';
 import { buildMockSnapshot, MOCK_MARKDOWN } from './mock';
-import { AGENTS, AGENT_COLOR, AGENT_LABEL, cx, fmtClock, relTime, basename } from './util';
+import { AGENTS, AGENT_COLOR, cx, fmtClock, relTime, basename } from './util';
+import { ActiveAgentsContext, useAgentActivity } from './activityState';
 import { AppCtx, Ctx, View } from './state';
-import { Chip, Drawer, Icon, Skeleton } from './ui';
+import { AgentBadge, Chip, Drawer, Icon, Skeleton } from './ui';
 import Overview from './views/Overview';
 import Sessions from './views/Sessions';
 import SessionDetail from './views/SessionDetail';
@@ -140,8 +141,11 @@ export default function App() {
     return c;
   }, [snap]);
 
+  const { activeAgents, live } = useAgentActivity(snap, now);
+
   return (
     <div className="app">
+      <ActiveAgentsContext.Provider value={activeAgents}>
       <div className="app-chrome">
         <header className="topbar">
           <div className="brand">
@@ -157,8 +161,8 @@ export default function App() {
           <div className="topbar-controls">
             <div className="chips" role="group" aria-label={t('filterAgents')}>
               {AGENTS.map(a => (
-                <Chip key={a} active={agents.has(a)} color={AGENT_COLOR[a]} onClick={() => toggleAgent(a)} title={t('toggleAgent')}>
-                  <span onDoubleClick={() => soloAgent(a)} className="chip-in"><span className="agent-mark" style={{ background: AGENT_COLOR[a] }} />{AGENT_LABEL[a]}<span className="chip-count tnum">{counts[a] ?? 0}</span></span>
+                <Chip key={a} active={agents.has(a)} color={activeAgents.has(a) || !snap ? AGENT_COLOR[a] : 'var(--muted)'} onClick={() => toggleAgent(a)} title={t('toggleAgent')}>
+                  <span onDoubleClick={() => soloAgent(a)} className="chip-in"><AgentBadge agent={a} plain /><span className="chip-count tnum">{counts[a] ?? 0}</span></span>
                 </Chip>
               ))}
             </div>
@@ -193,7 +197,7 @@ export default function App() {
           <AppCtx.Provider value={ctx}>
             {detail?.kind === 'session' ? <SessionDetail key={detail.id} id={detail.id} onBack={back} />
               : detail?.kind === 'project' ? <ProjectDetail key={detail.id} id={detail.id} onBack={back} />
-              : view === 'overview' ? <Overview />
+              : view === 'overview' ? <Overview live={live} />
               : view === 'sessions' ? <Sessions />
               : view === 'tasks' ? <Tasks />
               : view === 'files' ? <Files />
@@ -209,6 +213,7 @@ export default function App() {
             : <article className="markdown-body" dangerouslySetInnerHTML={{ __html: md.html }} />}
         </Drawer>
       )}
+      </ActiveAgentsContext.Provider>
     </div>
   );
 }
