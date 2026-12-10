@@ -48,6 +48,7 @@ const messages = {
   quotaReached: ["Limit reached: {type}", "Đã chạm giới hạn: {type}"],
   quotaClaude: ["Claude Code does not save quota percentages to disk. This is token usage excluding cache reads. Use /usage for exact percentages.", "Claude Code không lưu % hạn mức ra tệp. Đây là số token đã dùng, không tính lượt đọc bộ nhớ đệm. Dùng /usage để xem tỷ lệ chính xác."],
   quotaGemini: ["Gemini CLI does not save quota data to disk. This is token usage.", "Gemini CLI không lưu hạn mức ra tệp. Đây là số token đã dùng."],
+  quotaClaudeOfficial: ["Official figures from Claude Code (statusLine).", "Số liệu chính thức từ Claude Code (statusLine)."],
 };
 
 export function t(key: keyof typeof messages, vars: Record<string, string | number> = {}): string {

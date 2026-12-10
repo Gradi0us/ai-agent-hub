@@ -12,7 +12,7 @@ export function localizedSnapshot(snapshot: Snapshot): Snapshot {
       const { note } = quota;
       return {
         ...quota,
-        note: note === 'quotaClaude' || note === 'quotaGemini' ? t(note)
+        note: note === 'quotaClaude' || note === 'quotaGemini' || note === 'quotaClaudeOfficial' ? t(note)
           : note?.startsWith('quotaReached:') ? t('quotaReached', { type: note.slice('quotaReached:'.length) }) : note,
         windows: quota.windows.map(window => {
           const key = labels[window.label];

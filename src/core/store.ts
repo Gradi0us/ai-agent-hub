@@ -116,6 +116,9 @@ export class Store {
     return 'ended';
   }
 
+  /** Official quota from a bridge (e.g. Claude statusLine). */
+  setOfficialQuota(q: Quota) { this.officialQuota.set(q.agent, q); this.emit(); }
+
   quotas(now = Date.now()): Quota[] {
     const out: Quota[] = [];
     const agents = new Set<AgentKind>([...this.sessions.values()].map(s => s.agent));

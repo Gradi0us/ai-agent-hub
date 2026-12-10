@@ -7,6 +7,7 @@ import { parseChatGPTExport } from './adapters/chatgptExport';
 import { scanProjectMarkdown } from './core/mdScanner';
 import { Store } from './core/store';
 import { AgentWatcher } from './core/watcher';
+import { ClaudeQuotaBridge } from './core/claudeQuota';
 import { DashboardPanel } from './views/dashboardPanel';
 import { SessionTreeProvider } from './views/treeProvider';
 import { QuickPanelProvider } from './views/quickPanel';
@@ -49,10 +50,12 @@ export async function activate(ctx: vscode.ExtensionContext) {
   };
   const mdTimer = setInterval(() => void scanMd(), 60_000);
 
+  const claudeBridge = new ClaudeQuotaBridge(ctx, store, m => out.appendLine(m));
+  claudeBridge.start();
   const tree = new SessionTreeProvider(store);
   const quick = new QuickPanelProvider(ctx, store);
   ctx.subscriptions.push(
-    out, bar,
+    out, bar, { dispose: () => claudeBridge.dispose() },
     vscode.workspace.onDidChangeConfiguration(e => {
       if (!e.affectsConfiguration('aiAgentHub.language')) return;
       bar.update(store.snapshot());
