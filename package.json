@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "ai-agent-hub",
   "displayName": "AI Agent Hub",
   "description": "One dashboard for Claude Code, Codex (ChatGPT) and Gemini CLI sessions across all your projects: status, tasks, files and .md they produce.",
