@@ -5,49 +5,119 @@
   "version": "0.4.0",
   "publisher": "local",
   "license": "MIT",
-  "engines": { "vscode": "^1.90.0" },
-  "categories": ["Visualization", "Other"],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
   "main": "./dist/extension.js",
-  "activationEvents": ["onStartupFinished"],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "viewsContainers": {
       "activitybar": [
-        { "id": "aiAgentHub", "title": "AI Agent Hub", "icon": "$(hubot)" }
+        {
+          "id": "aiAgentHub",
+          "title": "AI Agent Hub",
+          "icon": "$(hubot)"
+        }
       ],
       "panel": [
-        { "id": "aiAgentHubPanel", "title": "Agent Hub", "icon": "$(hubot)" }
+        {
+          "id": "aiAgentHubPanel",
+          "title": "Agent Hub",
+          "icon": "$(hubot)"
+        }
       ]
     },
     "views": {
       "aiAgentHub": [
-        { "id": "aiAgentHub.sessions", "name": "Projects & Sessions" }
+        {
+          "id": "aiAgentHub.sessions",
+          "name": "Projects & Sessions"
+        }
       ],
       "aiAgentHubPanel": [
-        { "id": "aiAgentHub.quick", "name": "Xem nhanh", "type": "webview" }
+        {
+          "id": "aiAgentHub.quick",
+          "name": "Xem nhanh",
+          "type": "webview"
+        }
       ]
     },
     "commands": [
-      { "command": "aiAgentHub.openDashboard", "title": "AI Agent Hub: Open Dashboard", "icon": "$(dashboard)" },
-      { "command": "aiAgentHub.quickView", "title": "AI Agent Hub: Quick View (quota & sessions)" },
-      { "command": "aiAgentHub.togglePanel", "title": "AI Agent Hub: Toggle Quick Panel" },
-      { "command": "aiAgentHub.refresh", "title": "AI Agent Hub: Rescan", "icon": "$(refresh)" },
-      { "command": "aiAgentHub.openSession", "title": "AI Agent Hub: Open Session" },
-      { "command": "aiAgentHub.importChatGPT", "title": "AI Agent Hub: Import ChatGPT export (conversations.json)" }
+      {
+        "command": "aiAgentHub.openDashboard",
+        "title": "AI Agent Hub: Open Dashboard",
+        "icon": "$(dashboard)"
+      },
+      {
+        "command": "aiAgentHub.quickView",
+        "title": "AI Agent Hub: Quick View (quota & sessions)"
+      },
+      {
+        "command": "aiAgentHub.togglePanel",
+        "title": "AI Agent Hub: Toggle Quick Panel"
+      },
+      {
+        "command": "aiAgentHub.refresh",
+        "title": "AI Agent Hub: Rescan",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "aiAgentHub.openSession",
+        "title": "AI Agent Hub: Open Session"
+      },
+      {
+        "command": "aiAgentHub.importChatGPT",
+        "title": "AI Agent Hub: Import ChatGPT export (conversations.json)"
+      }
     ],
     "menus": {
       "view/title": [
-        { "command": "aiAgentHub.openDashboard", "when": "view == aiAgentHub.sessions", "group": "navigation" },
-        { "command": "aiAgentHub.refresh", "when": "view == aiAgentHub.sessions", "group": "navigation" }
+        {
+          "command": "aiAgentHub.openDashboard",
+          "when": "view == aiAgentHub.sessions",
+          "group": "navigation"
+        },
+        {
+          "command": "aiAgentHub.refresh",
+          "when": "view == aiAgentHub.sessions",
+          "group": "navigation"
+        }
       ]
     },
     "configuration": {
       "title": "AI Agent Hub",
       "properties": {
-        "aiAgentHub.lookbackDays": { "type": "number", "default": 14, "description": "Only load sessions modified within this many days." },
-        "aiAgentHub.claudeDir": { "type": "string", "default": "", "description": "Override ~/.claude" },
-        "aiAgentHub.codexDir": { "type": "string", "default": "", "description": "Override ~/.codex" },
-        "aiAgentHub.geminiDir": { "type": "string", "default": "", "description": "Override ~/.gemini" },
-        "aiAgentHub.runningWindowSec": { "type": "number", "default": 90, "description": "A session written within this window counts as live." }
+        "aiAgentHub.lookbackDays": {
+          "type": "number",
+          "default": 14,
+          "description": "Only load sessions modified within this many days."
+        },
+        "aiAgentHub.claudeDir": {
+          "type": "string",
+          "default": "",
+          "description": "Override ~/.claude"
+        },
+        "aiAgentHub.codexDir": {
+          "type": "string",
+          "default": "",
+          "description": "Override ~/.codex"
+        },
+        "aiAgentHub.geminiDir": {
+          "type": "string",
+          "default": "",
+          "description": "Override ~/.gemini"
+        },
+        "aiAgentHub.runningWindowSec": {
+          "type": "number",
+          "default": 90,
+          "description": "A session written within this window counts as live."
+        }
       }
     }
   },
@@ -67,5 +137,16 @@
     "esbuild": "^0.24.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Gradi0us/ai-agent-hub"
+  },
+  "bugs": {
+    "url": "https://github.com/Gradi0us/ai-agent-hub/issues"
+  },
+  "homepage": "https://github.com/Gradi0us/ai-agent-hub#readme",
+  "sponsor": {
+    "url": "https://ko-fi.com/gradi0us"
   }
 }
