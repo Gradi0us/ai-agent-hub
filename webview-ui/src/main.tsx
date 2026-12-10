@@ -5,5 +5,6 @@ import './styles.css';
 import App from './App';
 import QuickPanel from './views/QuickPanel';
 
-const View = document.body.dataset.view === 'quick' ? QuickPanel : App;
+const viewName = document.body.dataset.view ?? new URLSearchParams(location.search).get('view');
+const View = viewName === 'quick' ? QuickPanel : App;
 createRoot(document.getElementById('root')!).render(<StrictMode><View /></StrictMode>);

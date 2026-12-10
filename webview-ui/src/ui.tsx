@@ -56,7 +56,7 @@ export const TOOL_ICON: Record<string, string> = {
   TodoWrite: 'checklist', WebFetch: 'globe', WebSearch: 'globe', Skill: 'sparkle', Task: 'organization', shell: 'terminal',
 };
 
-const formatInteger = (value: number) => Math.round(value).toLocaleString(getLocale());
+const formatInteger = (value: number) => (Math.round(value) || 0).toLocaleString(getLocale());
 
 export function AnimatedNumber({ value, format = formatInteger }: { value: number; format?: (n: number) => string }) {
   const [display, setDisplay] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? value : 0);
@@ -67,7 +67,7 @@ export function AnimatedNumber({ value, format = formatInteger }: { value: numbe
     const start = performance.now();
     let frame: number | undefined;
     const tick = (now: number) => {
-      const progress = motion.matches ? 1 : Math.min(1, (now - start) / 280);
+      const progress = motion.matches ? 1 : Math.min(1, Math.max(0, (now - start) / 280));
       current.current = progress === 1 ? value : from + (value - from) * (1 - (1 - progress) ** 3);
       setDisplay(current.current);
       if (progress < 1) frame = requestAnimationFrame(tick);
