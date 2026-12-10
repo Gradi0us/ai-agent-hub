@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { AgentKind, Project, Session } from '../types';
+import QuotaCard from '../QuotaCard';
 import { useApp } from '../state';
 import { AGENTS, AGENT_COLOR, AGENT_LABEL, basename, cx, fmtCost, fmtNum, relTime, STATUS_LABEL } from '../util';
-import { AgentMark, Empty, Icon, Progress, Section, Sparkline, StatusDot } from '../ui';
+import { AgentMark, AnimatedNumber, Empty, Icon, Progress, Section, Sparkline, StatusDot } from '../ui';
 
 export default function Overview() {
-  const { snap, f } = useApp();
+  const { snap, f, now } = useApp();
   const days = useMemo(() => [...new Set(snap.stats.daily.map(d => d.day))].sort(), [snap]);
   const series = (k: 'tokens' | 'cost') => days.map(day => f.daily.filter(d => d.day === day).reduce((n, d) => n + d[k], 0));
   const sessionsPerDay = days.map(day => f.sessions.filter(s => new Date(s.lastEventAt).toISOString().slice(0, 10) === day).length);
@@ -16,16 +17,16 @@ export default function Overview() {
   return (
     <div className="page">
       <div className="kpis">
-        <Kpi icon="pulse" label="Running" value={String(running)} tone="running" hint={running ? 'đang chạy' : 'không có session chạy'} />
-        <Kpi icon="bell-dot" label="Waiting" value={String(waiting.length)} tone={waiting.length ? 'waiting' : undefined} hint="cần bạn" />
-        <Kpi icon="history" label="Sessions hôm nay" value={String(st.sessionsToday)} spark={sessionsPerDay} />
-        <Kpi icon="symbol-numeric" label="Tokens hôm nay" value={fmtNum(st.tokensToday)} spark={series('tokens')} />
-        <Kpi icon="credit-card" label="Cost hôm nay" value={fmtCost(st.costToday)} spark={series('cost')} />
+        <Kpi icon="pulse" label="Running" value={running} tone="running" hint={running ? 'đang chạy' : 'không có session chạy'} />
+        <Kpi icon="bell-dot" label="Waiting" value={waiting.length} tone={waiting.length ? 'waiting' : undefined} hint="cần bạn" />
+        <Kpi icon="history" label="Sessions hôm nay" value={st.sessionsToday} spark={sessionsPerDay} />
+        <Kpi icon="symbol-numeric" label="Tokens hôm nay" value={st.tokensToday} format={fmtNum} spark={series('tokens')} />
+        <Kpi icon="credit-card" label="Cost hôm nay" value={st.costToday} format={fmtCost} spark={series('cost')} />
       </div>
 
       {(snap.quotas?.length ?? 0) > 0 && (
         <Section title="Quota" icon="dashboard" right={<span className="muted small">5 giờ · 7 ngày</span>}>
-          <QuotaGrid />
+          <div className="quota-grid">{snap.quotas.map(q => <QuotaCard key={q.agent} agent={q.agent} quota={q} now={now} />)}</div>
         </Section>
       )}
 
@@ -42,11 +43,11 @@ export default function Overview() {
   );
 }
 
-function Kpi({ icon, label, value, hint, spark, tone }: { icon: string; label: string; value: string; hint?: string; spark?: number[]; tone?: 'running' | 'waiting' }) {
+function Kpi({ icon, label, value, format, hint, spark, tone }: { icon: string; label: string; value: number; format?: (n: number) => string; hint?: string; spark?: number[]; tone?: 'running' | 'waiting' }) {
   return (
     <div className={cx('card kpi', tone && `kpi-${tone}`)}>
       <div className="kpi-label"><Icon name={icon} />{label}</div>
-      <div className="kpi-value tnum">{value}</div>
+      <div className="kpi-value tnum"><AnimatedNumber value={value} format={format} /></div>
       {spark ? <Sparkline values={spark} /> : <div className="kpi-hint muted small">{hint}</div>}
     </div>
   );
@@ -173,47 +174,6 @@ function Swimlane() {
         <div className="swim-label" />
         <div className="swim-track axis">{ticks.map(t => <span key={t.h} style={{ left: `${t.x}%` }} className="tnum">{t.h === 24 ? 'bây giờ' : t.label}</span>)}</div>
       </div>
-    </div>
-  );
-}
-
-function resetIn(ms?: number) {
-  if (!ms) return '';
-  const m = Math.max(0, Math.round((ms - Date.now()) / 60000));
-  return m < 60 ? `reset sau ${m}p` : m < 1440 ? `reset sau ${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `reset sau ${Math.floor(m / 1440)} ngày`;
-}
-
-function QuotaGrid() {
-  const { snap } = useApp();
-  return (
-    <div className="quota-grid">
-      {snap.quotas.map(q => (
-        <div key={q.agent} className="card quota-card" title={q.note}>
-          <div className="quota-head">
-            <AgentMark agent={q.agent} />
-            <strong>{AGENT_LABEL[q.agent]}</strong>
-            {q.plan && <span className="quota-plan">{q.plan}</span>}
-            <span className="muted small" style={{ marginLeft: 'auto' }}>{q.source === 'official' ? 'chính thức' : 'ước tính'}</span>
-          </div>
-          {q.windows.map(w => {
-            const pct = w.usedPercent;
-            const tone = pct == null ? '' : pct >= 90 ? 'danger' : pct >= 70 ? 'warn' : 'ok';
-            return (
-              <div key={w.label} className="quota-row">
-                <div className="quota-row-top">
-                  <span>{w.label}</span>
-                  <span className="tnum">{pct != null ? `${pct.toFixed(0)}%` : `${fmtNum(w.tokens ?? 0)} tokens`}</span>
-                </div>
-                {pct != null
-                  ? <div className={cx('quota-bar', tone)}><div style={{ width: `${Math.min(100, pct)}%` }} /></div>
-                  : <div className="quota-bar est"><div style={{ width: '100%', background: AGENT_COLOR[q.agent], opacity: 0.25 }} /></div>}
-                <div className="muted small tnum">{[resetIn(w.resetsAt), pct != null && w.tokens ? `${fmtNum(w.tokens)} tokens` : ''].filter(Boolean).join(' · ') || '\u00a0'}</div>
-              </div>
-            );
-          })}
-          {q.note && <div className="muted small quota-note">{q.note}</div>}
-        </div>
-      ))}
     </div>
   );
 }

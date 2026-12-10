@@ -122,7 +122,7 @@ function StackedBars({ matrix, agents, fmt }: { matrix: { day: string; row: Reco
               {agents.map(a => {
                 const v = m.row[a]; if (!v) return null;
                 const y0 = y(acc), y1 = y(acc + v); acc += v;
-                return <rect key={a} x={x} y={y1} width={w} height={Math.max(0, y0 - y1 - 1)} fill={AGENT_COLOR[a]} rx={1.5} />;
+                return <rect className="chart-bar" key={a} x={x} y={y1} width={w} height={Math.max(0, y0 - y1 - 1)} fill={AGENT_COLOR[a]} rx={1.5} />;
               })}
               {(i % 2 === matrix.length % 2 || matrix.length <= 8) && <text x={x + w / 2} y={H - 6} className="axis" textAnchor="middle">{m.day.slice(8)}/{m.day.slice(5, 7)}</text>}
             </g>

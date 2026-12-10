@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { AgentKind, Snapshot, TimelineEvent, ToWebview } from './types';
 import { inVsCode, post, getUiState, setUiState } from './vscode';
 import { buildMockSnapshot, MOCK_MARKDOWN } from './mock';
@@ -37,7 +37,22 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const requested = useRef(new Set<string>());
   const snapRef = useRef<Snapshot | null>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
   snapRef.current = snap;
+
+  useLayoutEffect(() => {
+    const tabs = tabsRef.current;
+    if (!tabs) return;
+    const measure = () => {
+      const active = tabs.querySelector<HTMLElement>('.tab.on');
+      tabs.style.setProperty('--tab-offset', `${active?.offsetLeft ?? 0}px`);
+      tabs.style.setProperty('--tab-width', `${active?.offsetWidth ?? 0}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    tabs.querySelectorAll('.tab').forEach(tab => observer.observe(tab));
+    return () => observer.disconnect();
+  }, [view]);
 
   useEffect(() => { setUiState({ view, agents: [...agents], projectId }); }, [view, agents, projectId]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
@@ -121,47 +136,51 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden><Icon name="hubot" /></span>
-          <div>
-            <h1>AI Agent Hub</h1>
-            <div className="muted small tnum" title={snap ? new Date(snap.generatedAt).toLocaleString('vi-VN') : ''}>
-              {snap ? <>Cập nhật {fmtClock(snap.generatedAt)} · {relTime(snap.generatedAt, now)}</> : 'Đang kết nối…'}
-              {!inVsCode && <span className="tag">mock</span>}
+      <div className="app-chrome">
+        <header className="topbar">
+          <div className="brand">
+            <span className="brand-mark" aria-hidden><Icon name="hubot" /></span>
+            <div>
+              <h1>AI Agent Hub</h1>
+              <div className="muted small tnum" title={snap ? new Date(snap.generatedAt).toLocaleString('vi-VN') : ''}>
+                {snap ? <>Cập nhật {fmtClock(snap.generatedAt)} · {relTime(snap.generatedAt, now)}</> : 'Đang kết nối…'}
+                {!inVsCode && <span className="tag">mock</span>}
+              </div>
             </div>
           </div>
-        </div>
-        <div className="topbar-controls">
-          <div className="chips" role="group" aria-label="Lọc agent">
-            {AGENTS.map(a => (
-              <Chip key={a} active={agents.has(a)} color={AGENT_COLOR[a]} onClick={() => toggleAgent(a)} title="Click: bật/tắt · Double-click: chỉ agent này">
-                <span onDoubleClick={() => soloAgent(a)} className="chip-in"><span className="agent-mark" style={{ background: AGENT_COLOR[a] }} />{AGENT_LABEL[a]}<span className="chip-count tnum">{counts[a] ?? 0}</span></span>
-              </Chip>
-            ))}
+          <div className="topbar-controls">
+            <div className="chips" role="group" aria-label="Lọc agent">
+              {AGENTS.map(a => (
+                <Chip key={a} active={agents.has(a)} color={AGENT_COLOR[a]} onClick={() => toggleAgent(a)} title="Click: bật/tắt · Double-click: chỉ agent này">
+                  <span onDoubleClick={() => soloAgent(a)} className="chip-in"><span className="agent-mark" style={{ background: AGENT_COLOR[a] }} />{AGENT_LABEL[a]}<span className="chip-count tnum">{counts[a] ?? 0}</span></span>
+                </Chip>
+              ))}
+            </div>
+            <label className="select-wrap">
+              <Icon name="folder" />
+              <span className="sr-only">Project</span>
+              <select value={projectId} onChange={e => setProjectId(e.target.value)}>
+                <option value="">Tất cả project</option>
+                {snap?.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </label>
+            <button className="btn secondary" onClick={refresh} disabled={refreshing} title="Quét lại dữ liệu">
+              <Icon name="refresh" className={cx(refreshing && 'spin')} />Refresh
+            </button>
           </div>
-          <label className="select-wrap">
-            <Icon name="folder" />
-            <span className="sr-only">Project</span>
-            <select value={projectId} onChange={e => setProjectId(e.target.value)}>
-              <option value="">Tất cả project</option>
-              {snap?.projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </label>
-          <button className="btn secondary" onClick={refresh} disabled={refreshing} title="Quét lại dữ liệu">
-            <Icon name="refresh" className={cx(refreshing && 'spin')} />Refresh
-          </button>
-        </div>
-      </header>
+        </header>
 
-      <nav className="tabs" role="tablist" aria-label="Views">
-        {NAV.map(n => (
-          <button key={n.id} role="tab" aria-selected={view === n.id && !sessionId} className={cx('tab', view === n.id && 'on')} onClick={() => go(n.id)}>
-            <Icon name={n.icon} />{n.label}
-            {n.id === 'sessions' && snap && snap.stats.waiting > 0 && <span className="tab-badge tnum" title="Đang chờ bạn">{snap.stats.waiting}</span>}
-          </button>
-        ))}
-      </nav>
+        <nav className="tabs" role="tablist" aria-label="Views">
+          <div className="tab-track" ref={tabsRef}>
+          {NAV.map(n => (
+            <button key={n.id} role="tab" aria-selected={view === n.id && !sessionId} className={cx('tab', view === n.id && 'on')} onClick={() => go(n.id)}>
+              <Icon name={n.icon} />{n.label}
+              {n.id === 'sessions' && snap && snap.stats.waiting > 0 && <span className="tab-badge tnum" title="Đang chờ bạn">{snap.stats.waiting}</span>}
+            </button>
+          ))}
+          </div>
+        </nav>
+      </div>
 
       <main className="content">
         {!ctx ? <Skeleton /> : (

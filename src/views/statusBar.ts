@@ -39,7 +39,7 @@ export class HubStatusBar implements vscode.Disposable {
   private item = vscode.window.createStatusBarItem('aiAgentHub.status', vscode.StatusBarAlignment.Right, 1000);
   constructor(private store: Store) {
     this.item.name = 'AI Agent Hub';
-    this.item.command = 'aiAgentHub.quickView';
+    this.item.command = 'aiAgentHub.togglePanel';
     this.item.show();
   }
 
@@ -67,7 +67,7 @@ export class HubStatusBar implements vscode.Disposable {
       md.appendMarkdown(`---\n\n**Đang hoạt động**\n\n`);
       for (const s of live) md.appendMarkdown(`${s.status === 'running' ? '$(sync~spin)' : '$(bell-dot)'} ${NAME[s.agent]} · ${this.projectName(s)} — ${s.title.slice(0, 50)} _(${ago(s.lastEventAt)})_\n\n`);
     }
-    md.appendMarkdown(`---\n\n[$(dashboard) Mở Dashboard](command:aiAgentHub.openDashboard) · [$(refresh) Rescan](command:aiAgentHub.refresh)`);
+    md.appendMarkdown(`---\n\n[$(layout-panel) Xem nhanh](command:aiAgentHub.togglePanel) · [$(dashboard) Mở Dashboard](command:aiAgentHub.openDashboard) · [$(list-flat) Danh sách](command:aiAgentHub.quickView) · [$(refresh) Rescan](command:aiAgentHub.refresh)`);
     this.item.tooltip = md;
   }
 

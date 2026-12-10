@@ -1,8 +1,8 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
-import * as path from 'path';
 import { Store } from '../core/store';
 import { FromWebview, ToWebview } from '../types';
+import { webviewHtml } from './webviewHtml';
 
 export class DashboardPanel {
   static current: DashboardPanel | undefined;
@@ -62,6 +62,7 @@ export class DashboardPanel {
         term.show(); term.sendText(s.resumeCommand);
         break;
       }
+      case 'openDashboard': if (m.sessionId) this.focus(m.sessionId); break;
       case 'openSessionSource': {
         const s = this.store.sessions.get(m.sessionId);
         if (s) void vscode.window.showTextDocument(vscode.Uri.file(s.sourceFile), { preview: true });
@@ -70,18 +71,7 @@ export class DashboardPanel {
     }
   }
 
-  private html(): string {
-    const dist = vscode.Uri.joinPath(this.ctx.extensionUri, 'webview-ui', 'dist');
-    const indexPath = path.join(dist.fsPath, 'index.html');
-    if (!fs.existsSync(indexPath)) return `<html><body style="font-family:sans-serif;padding:24px">Webview chưa build. Chạy <code>npm run build:ui</code>.</body></html>`;
-    const w = this.panel.webview;
-    const nonce = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
-    let html = fs.readFileSync(indexPath, 'utf8');
-    html = html.replace(/(src|href)="\.?\/?(assets\/[^"]+)"/g, (_m, attr, rel) => `${attr}="${w.asWebviewUri(vscode.Uri.joinPath(dist, rel))}"`);
-    html = html.replace(/<script /g, `<script nonce="${nonce}" `);
-    const csp = `default-src 'none'; img-src ${w.cspSource} data: https:; style-src ${w.cspSource} 'unsafe-inline'; font-src ${w.cspSource} data:; script-src 'nonce-${nonce}';`;
-    return html.replace('<head>', `<head><meta http-equiv="Content-Security-Policy" content="${csp}">`);
-  }
+  private html(): string { return webviewHtml(this.panel.webview, this.ctx.extensionUri, 'dashboard'); }
 
   dispose() { DashboardPanel.current = undefined; this.panel.dispose(); this.disposables.forEach(d => d.dispose()); }
 }

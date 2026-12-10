@@ -2,7 +2,7 @@
   "name": "ai-agent-hub",
   "displayName": "AI Agent Hub",
   "description": "One dashboard for Claude Code, Codex (ChatGPT) and Gemini CLI sessions across all your projects: status, tasks, files and .md they produce.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "local",
   "license": "MIT",
   "engines": { "vscode": "^1.90.0" },
@@ -13,16 +13,23 @@
     "viewsContainers": {
       "activitybar": [
         { "id": "aiAgentHub", "title": "AI Agent Hub", "icon": "$(hubot)" }
+      ],
+      "panel": [
+        { "id": "aiAgentHubPanel", "title": "Agent Hub", "icon": "$(hubot)" }
       ]
     },
     "views": {
       "aiAgentHub": [
         { "id": "aiAgentHub.sessions", "name": "Projects & Sessions" }
+      ],
+      "aiAgentHubPanel": [
+        { "id": "aiAgentHub.quick", "name": "Xem nhanh", "type": "webview" }
       ]
     },
     "commands": [
       { "command": "aiAgentHub.openDashboard", "title": "AI Agent Hub: Open Dashboard", "icon": "$(dashboard)" },
       { "command": "aiAgentHub.quickView", "title": "AI Agent Hub: Quick View (quota & sessions)" },
+      { "command": "aiAgentHub.togglePanel", "title": "AI Agent Hub: Toggle Quick Panel" },
       { "command": "aiAgentHub.refresh", "title": "AI Agent Hub: Rescan", "icon": "$(refresh)" },
       { "command": "aiAgentHub.openSession", "title": "AI Agent Hub: Open Session" },
       { "command": "aiAgentHub.importChatGPT", "title": "AI Agent Hub: Import ChatGPT export (conversations.json)" }

@@ -2,7 +2,10 @@ import type { AgentKind, SessionStatus, Tokens } from './types';
 
 export const AGENTS: AgentKind[] = ['claude', 'codex', 'gemini', 'chatgpt'];
 export const AGENT_LABEL: Record<AgentKind, string> = { claude: 'Claude', codex: 'Codex', gemini: 'Gemini', chatgpt: 'ChatGPT' };
-export const AGENT_COLOR: Record<AgentKind, string> = { claude: '#D97757', codex: '#10A37F', gemini: '#4285F4', chatgpt: '#74AA9C' };
+export const AGENT_COLOR: Record<AgentKind, string> = {
+  claude: 'var(--agent-claude)', codex: 'var(--agent-codex)',
+  gemini: 'var(--agent-gemini)', chatgpt: 'var(--agent-chatgpt)',
+};
 
 export const STATUS_LABEL: Record<SessionStatus, string> = {
   running: 'Running', waiting: 'Cần bạn', idle: 'Idle', ended: 'Ended', error: 'Error',

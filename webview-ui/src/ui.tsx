@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import type { AgentKind, EventKind, SessionStatus } from './types';
 import { AGENT_COLOR, AGENT_LABEL, STATUS_LABEL, cx } from './util';
 
@@ -18,7 +18,7 @@ export function AgentBadge({ agent, compact }: { agent: AgentKind; compact?: boo
 }
 
 export function StatusDot({ status }: { status: SessionStatus }) {
-  return <span className={cx('status-dot', `st-${status}`)} aria-label={STATUS_LABEL[status]} />;
+  return <span className={cx('status-dot', `st-${status}`)}><span className="sr-only">{STATUS_LABEL[status]}</span></span>;
 }
 
 export function StatusPill({ status }: { status: SessionStatus }) {
@@ -31,6 +31,29 @@ export const TOOL_ICON: Record<string, string> = {
   TodoWrite: 'checklist', WebFetch: 'globe', WebSearch: 'globe', Skill: 'sparkle', Task: 'organization', shell: 'terminal',
 };
 
+const formatInteger = (value: number) => String(Math.round(value));
+
+export function AnimatedNumber({ value, format = formatInteger }: { value: number; format?: (n: number) => string }) {
+  const [display, setDisplay] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? value : 0);
+  const current = useRef(display);
+  useEffect(() => {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const from = current.current;
+    const start = performance.now();
+    let frame: number | undefined;
+    const tick = (now: number) => {
+      const progress = motion.matches ? 1 : Math.min(1, (now - start) / 280);
+      current.current = progress === 1 ? value : from + (value - from) * (1 - (1 - progress) ** 3);
+      setDisplay(current.current);
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    if (motion.matches || from === value) tick(start + 280);
+    else frame = requestAnimationFrame(tick);
+    return () => { if (frame !== undefined) cancelAnimationFrame(frame); };
+  }, [value]);
+  return <><span aria-hidden="true">{format(display)}</span><span className="sr-only">{format(value)}</span></>;
+}
+
 export function Sparkline({ values, color = 'var(--accent)', height = 28 }: { values: number[]; color?: string; height?: number }) {
   if (values.length < 2) return <svg className="spark" height={height} />;
   const w = 100, max = Math.max(...values, 1), step = w / (values.length - 1);
@@ -39,7 +62,7 @@ export function Sparkline({ values, color = 'var(--accent)', height = 28 }: { va
   return (
     <svg className="spark" viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" height={height} aria-hidden>
       <path d={`${line}L${w},${height}L0,${height}Z`} fill={color} opacity={0.12} />
-      <path d={line} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+      <path className="spark-line" d={line} pathLength={1} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

@@ -8,6 +8,7 @@ import { Store } from './core/store';
 import { AgentWatcher } from './core/watcher';
 import { DashboardPanel } from './views/dashboardPanel';
 import { SessionTreeProvider } from './views/treeProvider';
+import { QuickPanelProvider } from './views/quickPanel';
 import { HubStatusBar } from './views/statusBar';
 
 const CHATGPT: AgentAdapter = { kind: 'chatgpt', mode: 'json', roots: () => [], match: () => false, parse: () => null };
@@ -48,10 +49,15 @@ export async function activate(ctx: vscode.ExtensionContext) {
   const mdTimer = setInterval(() => void scanMd(), 60_000);
 
   const tree = new SessionTreeProvider(store);
+  const quick = new QuickPanelProvider(ctx, store);
   ctx.subscriptions.push(
     out, bar,
     vscode.window.registerTreeDataProvider('aiAgentHub.sessions', tree),
+    vscode.window.registerWebviewViewProvider(QuickPanelProvider.viewId, quick, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.commands.registerCommand('aiAgentHub.quickView', () => bar.quickView()),
+    vscode.commands.registerCommand('aiAgentHub.togglePanel', () => quick.visible
+      ? vscode.commands.executeCommand('workbench.action.closePanel')
+      : vscode.commands.executeCommand(`${QuickPanelProvider.viewId}.focus`)),
     vscode.commands.registerCommand('aiAgentHub.openDashboard', () => DashboardPanel.show(ctx, store)),
     vscode.commands.registerCommand('aiAgentHub.openSession', (id: string) => DashboardPanel.show(ctx, store, id)),
     vscode.commands.registerCommand('aiAgentHub.refresh', async () => {
