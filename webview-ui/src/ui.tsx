@@ -1,6 +1,18 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import type { AgentKind, EventKind, SessionStatus } from './types';
 import { AGENT_COLOR, AGENT_LABEL, STATUS_LABEL, cx } from './util';
+import { useApp } from './state';
+
+export function ProjectLink({ id, fallback = '—' }: { id: string; fallback?: string }) {
+  const { projectById, openProject } = useApp();
+  const project = projectById.get(id);
+  return id ? (
+    <button type="button" className="file-link ellipsis project-link" title={project?.path || undefined}
+      onClick={event => { event.stopPropagation(); openProject(id); }}>
+      {project?.name || fallback}
+    </button>
+  ) : <span>{fallback}</span>;
+}
 
 export const Icon = ({ name, className, title }: { name: string; className?: string; title?: string }) =>
   <i className={cx('codicon', `codicon-${name}`, className)} aria-hidden={title ? undefined : true} title={title} />;
@@ -89,7 +101,7 @@ export function Skeleton() {
   );
 }
 
-export function Section({ title, icon, right, children }: { title: string; icon?: string; right?: ReactNode; children: ReactNode }) {
+export function Section({ title, icon, right, children }: { title: ReactNode; icon?: string; right?: ReactNode; children: ReactNode }) {
   return (
     <section className="section">
       <div className="section-head"><h2>{icon && <Icon name={icon} />}{title}</h2>{right}</div>

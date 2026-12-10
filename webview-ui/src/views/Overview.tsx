@@ -3,7 +3,7 @@ import type { AgentKind, Project, Session } from '../types';
 import QuotaCard from '../QuotaCard';
 import { useApp } from '../state';
 import { AGENTS, AGENT_COLOR, AGENT_LABEL, basename, cx, fmtCost, fmtNum, relTime, STATUS_LABEL } from '../util';
-import { AgentMark, AnimatedNumber, Empty, Icon, Progress, Section, Sparkline, StatusDot } from '../ui';
+import { AgentMark, AnimatedNumber, Empty, Icon, Progress, ProjectLink, Section, Sparkline, StatusDot } from '../ui';
 
 export default function Overview() {
   const { snap, f, now } = useApp();
@@ -54,16 +54,19 @@ function Kpi({ icon, label, value, format, hint, spark, tone }: { icon: string; 
 }
 
 function WaitingStrip({ sessions }: { sessions: Session[] }) {
-  const { openSession, projectById, now } = useApp();
+  const { openSession, now } = useApp();
   return (
     <div className="waiting-strip" role="status">
       <Icon name="bell-dot" />
       <span className="strong">Cần bạn phản hồi</span>
       <div className="waiting-list">
         {sessions.slice(0, 4).map(s => (
-          <button key={s.id} className="link-btn" onClick={() => openSession(s.id)}>
-            <AgentMark agent={s.agent} />{projectById.get(s.projectId)?.name} · <span className="ellipsis">{s.title}</span> <span className="muted tnum">{relTime(s.lastEventAt, now)}</span>
-          </button>
+          <div key={s.id} className="project-waiting">
+            <ProjectLink id={s.projectId} />
+            <button className="link-btn" onClick={() => openSession(s.id)}>
+              <AgentMark agent={s.agent} /><span className="ellipsis">{s.title || '(không tiêu đề)'}</span><span className="muted tnum">{relTime(s.lastEventAt, now)}</span>
+            </button>
+          </div>
         ))}
       </div>
     </div>
@@ -83,7 +86,7 @@ function ProjectGrid() {
 }
 
 function ProjectCard({ p, ss }: { p: Project; ss: Session[] }) {
-  const { f, now, openSession, previewMd } = useApp();
+  const { f, now, openSession, openProject, previewMd } = useApp();
   const live = ss.some(s => s.status === 'running' || s.status === 'waiting');
   const tasks = f.tasks.filter(t => t.projectId === p.id);
   const done = tasks.filter(t => t.status === 'done').length;
@@ -93,11 +96,12 @@ function ProjectCard({ p, ss }: { p: Project; ss: Session[] }) {
   const cost = ss.reduce((n, s) => n + s.costUsd, 0);
 
   return (
-    <article className={cx('card project', live && 'is-live')}>
+    <article className={cx('card project project-clickable', live && 'is-live')}
+      onClick={event => { if (!(event.target as Element).closest('button')) openProject(p.id); }}>
       <header className="project-head">
         <div className="project-name">
           <Icon name="repo" />
-          <span className="ellipsis" title={p.path}>{p.name}</span>
+          <ProjectLink id={p.id} />
         </div>
         {p.gitBranch && <span className="branch" title="git branch"><Icon name="git-branch" />{p.gitBranch}</span>}
         {live && <span className="live"><span className="live-dot" />LIVE</span>}

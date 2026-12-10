@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { AgentTask, TaskStatus } from '../types';
 import { useApp } from '../state';
 import { basename, cx, relTime } from '../util';
-import { AgentMark, Empty, Icon, Segmented } from '../ui';
+import { AgentMark, Empty, Icon, ProjectLink, Segmented } from '../ui';
 
 const COLS: { id: TaskStatus; label: string; icon: string }[] = [
   { id: 'pending', label: 'Pending', icon: 'circle-large-outline' },
@@ -60,23 +60,24 @@ export default function Tasks() {
 }
 
 function TaskCard({ t }: { t: AgentTask }) {
-  const { projectById, sessionById, openFile, openSession, now } = useApp();
+  const { sessionById, openFile, openSession, now } = useApp();
   const s = t.sessionId ? sessionById.get(t.sessionId) : undefined;
   const clickable = t.source === 'markdown' ? !!t.file : !!s;
   const onClick = () => { if (t.source === 'markdown' && t.file) openFile(t.file, t.line); else if (s) openSession(s.id); };
-  const Tag = clickable ? 'button' : 'div';
   return (
-    <Tag className={cx('card tcard', clickable && 'clickable')} onClick={clickable ? onClick : undefined}
+    <div className={cx('card tcard', clickable && 'clickable')}
+      onClick={event => { if (clickable && !(event.target as Element).closest('button')) onClick(); }}
       title={t.source === 'markdown' && t.file ? `${t.file}:${t.line ?? 1}` : s?.title}>
-      <div className="tcard-text">{t.text}</div>
+      {clickable ? <button className="tcard-text task-action" onClick={onClick}>{t.text}</button>
+        : <div className="tcard-text">{t.text}</div>}
       <div className="tcard-meta small">
         {s ? <><AgentMark agent={s.agent} /><span className="ellipsis">{s.title}</span></>
           : <><Icon name="markdown" /><span className="ellipsis mono">{t.file ? `${basename(t.file)}:${t.line ?? ''}` : 'markdown'}</span></>}
       </div>
       <div className="tcard-meta small muted">
-        <Icon name="repo" /><span className="ellipsis">{projectById.get(t.projectId)?.name ?? '—'}</span>
+        <Icon name="repo" /><ProjectLink id={t.projectId} />
         <span className="spacer" /><span className="tnum">{relTime(t.updatedAt, now)}</span>
       </div>
-    </Tag>
+    </div>
   );
 }

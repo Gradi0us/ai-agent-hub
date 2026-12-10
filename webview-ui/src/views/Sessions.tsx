@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Session, SessionStatus } from '../types';
 import { useApp } from '../state';
 import { cx, fmtCost, fmtNum, relTime, totalTokens, fmtDateTime } from '../util';
-import { AgentBadge, Empty, Icon, Segmented, StatusPill } from '../ui';
+import { AgentBadge, Empty, Icon, ProjectLink, Segmented, StatusPill } from '../ui';
 
 type SortKey = 'lastEventAt' | 'tokens' | 'costUsd' | 'title';
 type StatusFilter = 'all' | 'active' | SessionStatus;
@@ -66,9 +66,9 @@ export default function Sessions() {
             <tbody>
               {rows.slice(0, limit).map(s => (
                 <tr key={s.id} tabIndex={0} className={cx('row-link', s.status === 'waiting' && 'row-waiting')}
-                  onClick={() => openSession(s.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSession(s.id); } }}>
+                  onClick={() => openSession(s.id)} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSession(s.id); } }}>
                   <td><AgentBadge agent={s.agent} /></td>
-                  <td className="ellipsis-cell" title={projectById.get(s.projectId)?.path}>{projectById.get(s.projectId)?.name ?? '—'}</td>
+                  <td className="ellipsis-cell"><ProjectLink id={s.projectId} /></td>
                   <td><StatusPill status={s.status} /></td>
                   <td className="title-cell"><span className="ellipsis" title={s.title}>{s.title || <span className="muted">(không tiêu đề)</span>}</span></td>
                   <td className="mono muted small ellipsis-cell">{s.model ?? '—'}</td>

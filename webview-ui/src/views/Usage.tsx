@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AgentKind } from '../types';
 import { useApp } from '../state';
 import { AGENTS, AGENT_COLOR, AGENT_LABEL, fmtCost, fmtNum, totalTokens } from '../util';
-import { AgentMark, Empty, Icon, Section, Segmented } from '../ui';
+import { AgentMark, Empty, Icon, ProjectLink, Section, Segmented } from '../ui';
 
 type Metric = 'tokens' | 'cost';
 
 export default function Usage() {
-  const { f, snap, projectById, agents } = useApp();
+  const { f, snap, agents } = useApp();
   const [metric, setMetric] = useState<Metric>('tokens');
   const fmt = metric === 'cost' ? fmtCost : fmtNum;
 
@@ -65,7 +65,7 @@ export default function Usage() {
             {topProjects.map((p, i) => (
               <div key={p.pid} className="top-row">
                 <span className="rank tnum">{i + 1}</span>
-                <span className="top-name ellipsis" title={projectById.get(p.pid)?.path}>{projectById.get(p.pid)?.name ?? p.pid}</span>
+                <span className="top-name ellipsis"><ProjectLink id={p.pid} fallback={p.pid} /></span>
                 <div className="top-bar" aria-hidden>
                   {shownAgents.map(a => p.byAgent[a] ? <span key={a} style={{ width: `${(p.byAgent[a] / topMax) * 100}%`, background: AGENT_COLOR[a] }} /> : null)}
                 </div>
@@ -89,7 +89,13 @@ function niceMax(v: number) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
 }
 
-function StackedBars({ matrix, agents, fmt }: { matrix: { day: string; row: Record<AgentKind, number>; total: number }[]; agents: AgentKind[]; fmt: (n: number) => string }) {
+export function StackedBars({ matrix, agents, fmt, label = 'Biểu đồ cột chồng theo ngày và agent', wholeNumbers = false }: {
+  matrix: { day: string; row: Record<AgentKind, number>; total: number }[];
+  agents: AgentKind[];
+  fmt: (n: number) => string;
+  label?: string;
+  wholeNumbers?: boolean;
+}) {
   const [hover, setHover] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const [W, setW] = useState(720);
@@ -102,11 +108,11 @@ function StackedBars({ matrix, agents, fmt }: { matrix: { day: string; row: Reco
   const max = niceMax(Math.max(...matrix.map(m => m.total)));
   const bw = (W - L) / matrix.length;
   const y = (v: number) => H - B - (v / max) * (H - B - T);
-  const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1].map(t => t * max);
+  const ticks = [...new Set([0, 0.2, 0.4, 0.6, 0.8, 1].map(t => wholeNumbers ? Math.round(t * max) : t * max))];
   const h = hover !== null ? matrix[hover] : null;
   return (
     <div className="card chart" ref={box}>
-      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="bars" role="img" aria-label="Biểu đồ cột chồng theo ngày và agent" onMouseLeave={() => setHover(null)}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="bars" role="img" aria-label={label} onMouseLeave={() => setHover(null)}>
         {ticks.map(t => (
           <g key={t}>
             <line x1={L} x2={W} y1={y(t)} y2={y(t)} className="grid" />

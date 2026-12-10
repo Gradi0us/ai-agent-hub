@@ -113,6 +113,27 @@ h1, h2 { margin: 0; font-weight: 600; }
 .file-link { border: 0; background: none; padding: 0; color: var(--link); text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-link:hover { text-decoration: underline; }
 .file-link.strong { color: var(--fg); }
+.project-link { max-width: 100%; }
+.project-clickable, .tcard.clickable { cursor: pointer; }
+.project-waiting { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.task-action { background: none; border: 0; padding: 0; text-align: left; }
+.task-action:hover { text-decoration: underline; }
+
+.project-detail .detail-head { --agent: var(--accent); margin-bottom: 16px; }
+.project-detail .detail-top { flex-wrap: wrap; }
+.project-detail .detail-title { margin: 0; overflow-wrap: anywhere; }
+.project-detail .section-head { flex-wrap: wrap; }
+.project-path { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.project-path .mono { overflow-wrap: anywhere; }
+.project-agent-counts { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.project-last { font-size: 16px; font-weight: 600; }
+.project-agent { border-top-width: 2px; overflow-wrap: anywhere; }
+.project-sessions { min-width: 740px; }
+.project-sessions .title-cell button { max-width: 100%; }
+.project-task-main { min-width: 0; overflow-wrap: anywhere; }
+.project-task-main button { white-space: normal; overflow-wrap: anywhere; }
+.project-file { width: 100%; background: none; border: 0; text-align: left; }
+.project-file .file-main { flex: 1; }
 
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip {

@@ -3,7 +3,7 @@ import type { EventKind, TimelineEvent } from '../types';
 import { useApp } from '../state';
 import { post } from '../vscode';
 import { basename, cx, fmtClock, fmtCost, fmtDateTime, fmtNum, relTime, shortPath, totalTokens } from '../util';
-import { AgentBadge, EVENT_ICON, Empty, Icon, Progress, Segmented, StatusPill, TOOL_ICON } from '../ui';
+import { AgentBadge, EVENT_ICON, Empty, Icon, Progress, ProjectLink, Segmented, StatusPill, TOOL_ICON } from '../ui';
 import { TaskStatusIcon } from './Tasks';
 
 type Tab = 'timeline' | 'tasks' | 'files';
@@ -26,7 +26,7 @@ export default function SessionDetail({ id, onBack }: { id: string; onBack: () =
       <header className="card detail-head" style={{ ['--agent' as string]: `var(--agent-${s.agent})` }}>
         <div className="detail-top">
           <AgentBadge agent={s.agent} />
-          <span className="muted"><Icon name="repo" /> {p?.name ?? '—'}</span>
+          <span className="project-waiting"><Icon name="repo" /><ProjectLink id={s.projectId} /></span>
           {p?.gitBranch && <span className="branch"><Icon name="git-branch" />{p.gitBranch}</span>}
           <StatusPill status={s.status} />
           <span className="spacer" />

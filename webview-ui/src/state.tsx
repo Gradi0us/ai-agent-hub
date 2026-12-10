@@ -21,6 +21,7 @@ export interface Ctx {
   sessionById: Map<string, Session>;
   now: number;
   openSession: (id: string) => void;
+  openProject: (id: string) => void;
   previewMd: (path: string) => void;
   openFile: (path: string, line?: number) => void;
   sessionEvents: Map<string, TimelineEvent[]>;

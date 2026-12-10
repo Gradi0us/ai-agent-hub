@@ -8,6 +8,7 @@ import { Chip, Drawer, Icon, Skeleton } from './ui';
 import Overview from './views/Overview';
 import Sessions from './views/Sessions';
 import SessionDetail from './views/SessionDetail';
+import ProjectDetail from './views/ProjectDetail';
 import Tasks from './views/Tasks';
 import Files from './views/Files';
 import Usage from './views/Usage';
@@ -21,6 +22,7 @@ const NAV: { id: View; label: string; icon: string }[] = [
 ];
 
 interface UiState { view: View; agents: AgentKind[]; projectId: string }
+interface Detail { kind: 'session' | 'project'; id: string }
 
 export default function App() {
   const saved = getUiState<UiState>();
@@ -28,7 +30,8 @@ export default function App() {
   const devView = !inVsCode ? (new URLSearchParams(location.search).get('view') as View | null) : null;
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [view, setView] = useState<View>(devView ?? saved?.view ?? 'overview');
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [details, setDetails] = useState<Detail[]>([]);
+  const detail = details[details.length - 1];
   const [agents, setAgents] = useState<Set<AgentKind>>(new Set(saved?.agents?.length ? saved.agents : AGENTS));
   const [projectId, setProjectId] = useState(saved?.projectId ?? '');
   const [sessionEvents, setSessionEvents] = useState<Map<string, TimelineEvent[]>>(new Map());
@@ -65,7 +68,7 @@ export default function App() {
       else if (m.type === 'sessionEvents') {
         setSessionEvents(prev => new Map(prev).set(m.sessionId, m.events));
         // Unsolicited events = extension asked us to focus this session (tree view / command).
-        if (!requested.current.has(m.sessionId)) setSessionId(m.sessionId);
+        if (!requested.current.has(m.sessionId)) setDetails([{ kind: 'session', id: m.sessionId }]);
         requested.current.delete(m.sessionId);
       } else if (m.type === 'markdown') setMd(cur => (cur && cur.path === m.path ? { path: m.path, html: m.html } : cur));
     };
@@ -73,7 +76,7 @@ export default function App() {
     if (inVsCode) post({ type: 'ready' });
     else setTimeout(() => {
       const m = buildMockSnapshot(); setSnap(m);
-      if (new URLSearchParams(location.search).has('session')) { setSessionId(m.sessions[0].id); setSessionEvents(new Map([[m.sessions[0].id, m.events.filter(e => e.sessionId === m.sessions[0].id)]])); }
+      if (new URLSearchParams(location.search).has('session')) { setDetails([{ kind: 'session', id: m.sessions[0].id }]); setSessionEvents(new Map([[m.sessions[0].id, m.events.filter(e => e.sessionId === m.sessions[0].id)]])); }
     }, 400);
     return () => window.removeEventListener('message', onMsg);
   }, []);
@@ -85,7 +88,7 @@ export default function App() {
   };
 
   const openSession = useCallback((id: string) => {
-    setSessionId(id);
+    setDetails(prev => [...prev, { kind: 'session', id }]);
     requested.current.add(id);
     if (inVsCode) post({ type: 'getSessionEvents', sessionId: id });
     else { const evs = snapRef.current?.events.filter(e => e.sessionId === id) ?? []; setSessionEvents(prev => new Map(prev).set(id, evs)); }
@@ -96,7 +99,9 @@ export default function App() {
     else setTimeout(() => setMd({ path, html: MOCK_MARKDOWN }), 300);
   }, []);
   const openFile = useCallback((path: string, line?: number) => post({ type: 'openFile', path, line }), []);
-  const go = useCallback((v: View) => { setView(v); setSessionId(null); }, []);
+  const openProject = useCallback((id: string) => setDetails(prev => [...prev, { kind: 'project', id }]), []);
+  const back = useCallback(() => setDetails(prev => prev.slice(0, -1)), []);
+  const go = useCallback((v: View) => { setView(v); setDetails([]); }, []);
   const closeMd = useCallback(() => setMd(null), []);
 
   const ctx = useMemo<Ctx | null>(() => {
@@ -108,7 +113,7 @@ export default function App() {
     const okS = new Set(sessions.map(s => s.id));
     const okSess = (sid?: string) => !sid || okS.has(sid) || !sessionById.has(sid);
     return {
-      snap, agents, projectId, projectById, sessionById, now, openSession, previewMd, openFile, sessionEvents, go,
+      snap, agents, projectId, projectById, sessionById, now, openSession, openProject, previewMd, openFile, sessionEvents, go,
       f: {
         sessions,
         tasks: snap.tasks.filter(t => okP(t.projectId) && (t.source === 'markdown' || okSess(t.sessionId))),
@@ -118,7 +123,7 @@ export default function App() {
         projects: snap.projects.filter(p => okP(p.id)),
       },
     };
-  }, [snap, agents, projectId, now, openSession, previewMd, openFile, sessionEvents, go]);
+  }, [snap, agents, projectId, now, openSession, openProject, previewMd, openFile, sessionEvents, go]);
 
   const toggleAgent = (a: AgentKind) => setAgents(prev => {
     const n = new Set(prev);
@@ -173,7 +178,7 @@ export default function App() {
         <nav className="tabs" role="tablist" aria-label="Views">
           <div className="tab-track" ref={tabsRef}>
           {NAV.map(n => (
-            <button key={n.id} role="tab" aria-selected={view === n.id && !sessionId} className={cx('tab', view === n.id && 'on')} onClick={() => go(n.id)}>
+            <button key={n.id} role="tab" aria-selected={view === n.id && !detail} className={cx('tab', view === n.id && 'on')} onClick={() => go(n.id)}>
               <Icon name={n.icon} />{n.label}
               {n.id === 'sessions' && snap && snap.stats.waiting > 0 && <span className="tab-badge tnum" title="Đang chờ bạn">{snap.stats.waiting}</span>}
             </button>
@@ -185,7 +190,8 @@ export default function App() {
       <main className="content">
         {!ctx ? <Skeleton /> : (
           <AppCtx.Provider value={ctx}>
-            {sessionId ? <SessionDetail id={sessionId} onBack={() => setSessionId(null)} />
+            {detail?.kind === 'session' ? <SessionDetail key={detail.id} id={detail.id} onBack={back} />
+              : detail?.kind === 'project' ? <ProjectDetail key={detail.id} id={detail.id} onBack={back} />
               : view === 'overview' ? <Overview />
               : view === 'sessions' ? <Sessions />
               : view === 'tasks' ? <Tasks />

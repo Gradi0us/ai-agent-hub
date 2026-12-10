@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Artifact } from '../types';
 import { useApp } from '../state';
 import { basename, relTime, shortPath } from '../util';
-import { AgentMark, Empty, Icon, Section, Segmented } from '../ui';
+import { AgentMark, Empty, Icon, ProjectLink, Section, Segmented } from '../ui';
 import { OpBadge } from './SessionDetail';
 
 const CAP = 50;
@@ -49,7 +49,7 @@ export default function Files() {
           const p = projectById.get(g.pid);
           const open = expanded.has(g.pid);
           return (
-            <Section key={g.pid} title={p?.name ?? g.pid} icon="repo" right={<span className="muted small tnum">{g.items.length} file</span>}>
+            <Section key={g.pid} title={<ProjectLink id={g.pid} fallback={g.pid} />} icon="repo" right={<span className="muted small tnum">{g.items.length} file</span>}>
               <div className="card list">
                 {g.items.slice(0, open ? undefined : 12).map(a => {
                   const s = sessionById.get(a.sessionId);
