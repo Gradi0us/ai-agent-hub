@@ -1,4 +1,4 @@
-# AI Agent Hub
+# Vigil — AI Agent Hub
 
 [![Ủng hộ trên Ko-fi](https://img.shields.io/badge/Ko--fi-Ủng%20hộ-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/gradi0us)
 
