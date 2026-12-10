@@ -114,4 +114,5 @@ export type FromWebview =
   | { type: 'previewMarkdown'; path: string }
   | { type: 'getSessionEvents'; sessionId: string }
   | { type: 'resume'; sessionId: string }
-  | { type: 'openSessionSource'; sessionId: string };
+  | { type: 'openSessionSource'; sessionId: string }
+  | { type: 'openDashboard'; sessionId?: string };
