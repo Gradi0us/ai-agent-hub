@@ -225,6 +225,7 @@ export class CodexAccountRotation implements vscode.Disposable {
     const { home, email } = this.defaultProfile();
     if (existsSync(home)) this.refreshAccount(home, email ?? '', true);
     const activeHomes = new Set([home]);
+    const defaultEmail = email?.toLowerCase();
     const accounts = saved.map((profile): CodexAccountSummary | null => {
       if (!profile) return null;
       if (profile.signedIn) {
@@ -236,7 +237,7 @@ export class CodexAccountRotation implements vscode.Disposable {
         title: profile.title,
         accountId: createHash('sha256').update(profile.home).digest('hex'),
         signedIn: profile.signedIn,
-        isActive: profile.signedIn && this.active?.home === profile.home,
+        isActive: profile.signedIn && (this.active?.home === profile.home || (!!defaultEmail && readAccountEmail(path.join(profile.home, 'auth.json'))?.toLowerCase() === defaultEmail)),
         quota: check?.result?.quota,
         checking: check?.pending,
       };
@@ -245,7 +246,8 @@ export class CodexAccountRotation implements vscode.Disposable {
       if (!activeHomes.has(key)) this.accountChecks.delete(key);
     }
     const current = this.defaultAccount();
-    if (current) accounts[defaultSlot(saved)] = current;
+    // Only add the default as its own card when no saved slot already holds that account.
+    if (current && !accounts.some(a => a && defaultEmail && a.title.toLowerCase() === defaultEmail)) accounts[defaultSlot(saved)] = current;
     return accounts;
   }
 

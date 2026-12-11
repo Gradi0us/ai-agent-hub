@@ -182,7 +182,7 @@ function accountHtml() {
             const row = document.createElement('div');
             const pct = Math.round(Math.max(0, Math.min(100, window.usedPercent)));
             const label = document.createElement('small');
-            label.textContent = window.label + ' ? ' + pct + '% ' + copy.used;
+            label.textContent = window.label + ' · ' + pct + '% ' + copy.used;
             if (window.resetsAt) label.title = copy.resets + ' ' + new Date(window.resetsAt).toLocaleString();
             const meter = document.createElement('progress');
             meter.max = 100;
