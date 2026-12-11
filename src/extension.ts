@@ -2,12 +2,15 @@ import { t } from './i18n';
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import { createAdapters } from './adapters';
+import { CodexAdapter } from './adapters/codex';
 import { AgentAdapter } from './adapters/base';
 import { parseChatGPTExport } from './adapters/chatgptExport';
 import { scanProjectMarkdown } from './core/mdScanner';
 import { Store } from './core/store';
 import { AgentWatcher } from './core/watcher';
 import { ClaudeQuotaBridge } from './core/claudeQuota';
+import { CodexAccountRotation, codexAccountHomes } from './core/codexAccounts';
+import { showCodexAccounts } from './views/codexAccountsPanel';
 import { DashboardPanel } from './views/dashboardPanel';
 import { SessionTreeProvider } from './views/treeProvider';
 import { QuickPanelProvider } from './views/quickPanel';
@@ -19,9 +22,13 @@ export async function activate(ctx: vscode.ExtensionContext) {
   const out = vscode.window.createOutputChannel('AI Agent Hub');
   const cfg = () => vscode.workspace.getConfiguration('aiAgentHub');
   const store = new Store(cfg().get<number>('runningWindowSec', 90) * 1000);
-  const makeWatcher = () => new AgentWatcher(createAdapters({
-    claudeDir: cfg().get('claudeDir'), codexDir: cfg().get('codexDir'), geminiDir: cfg().get('geminiDir'),
-  }), store, cfg().get<number>('lookbackDays', 14), m => out.appendLine(m));
+  const codexRotation = new CodexAccountRotation(ctx);
+  const makeWatcher = () => new AgentWatcher([
+    ...createAdapters({
+      claudeDir: cfg().get('claudeDir'), codexDir: cfg().get('codexDir'), geminiDir: cfg().get('geminiDir'),
+    }),
+    ...codexAccountHomes(ctx).map(home => new CodexAdapter(home)),
+  ], store, cfg().get<number>('lookbackDays', 14), m => out.appendLine(m));
   let watcher = makeWatcher();
 
   // Status bar (right side) + quick view
@@ -33,7 +40,7 @@ export async function activate(ctx: vscode.ExtensionContext) {
     for (const s of snap.sessions) {
       if (s.status === 'waiting' && !waitingSeen.has(s.id) && Date.now() - s.lastEventAt < 5 * 60_000) {
         waitingSeen.add(s.id);
-        void vscode.window.showInformationMessage(t('waitingNotice', { agent: s.agent, title: s.title.slice(0, 60) }), t('open')).then(c => { if (c) DashboardPanel.show(ctx, store, s.id); });
+        void vscode.window.showInformationMessage(t('waitingNotice', { agent: s.agent, title: s.title.slice(0, 60) }), t('open')).then(c => { if (c) DashboardPanel.show(ctx, store, codexRotation, s.id); });
       } else if (s.status !== 'waiting') waitingSeen.delete(s.id);
     }
   });
@@ -55,7 +62,7 @@ export async function activate(ctx: vscode.ExtensionContext) {
   const tree = new SessionTreeProvider(store);
   const quick = new QuickPanelProvider(ctx, store);
   ctx.subscriptions.push(
-    out, bar, { dispose: () => claudeBridge.dispose() },
+    out, bar, codexRotation, { dispose: () => claudeBridge.dispose() },
     vscode.workspace.onDidChangeConfiguration(e => {
       if (!e.affectsConfiguration('aiAgentHub.language')) return;
       bar.update(store.snapshot());
@@ -69,8 +76,11 @@ export async function activate(ctx: vscode.ExtensionContext) {
     vscode.commands.registerCommand('aiAgentHub.togglePanel', () => quick.visible
       ? vscode.commands.executeCommand('workbench.action.closePanel')
       : vscode.commands.executeCommand(`${QuickPanelProvider.viewId}.focus`)),
-    vscode.commands.registerCommand('aiAgentHub.openDashboard', () => DashboardPanel.show(ctx, store)),
-    vscode.commands.registerCommand('aiAgentHub.openSession', (id: string) => DashboardPanel.show(ctx, store, id)),
+    vscode.commands.registerCommand('aiAgentHub.openDashboard', () => DashboardPanel.show(ctx, store, codexRotation)),
+    vscode.commands.registerCommand('aiAgentHub.openSession', (id: string) => DashboardPanel.show(ctx, store, codexRotation, id)),
+    vscode.commands.registerCommand('aiAgentHub.codexAccounts', () =>
+      showCodexAccounts(ctx, codexRotation, home => watcher.addAdapter(new CodexAdapter(home)))),
+    vscode.commands.registerCommand('aiAgentHub.switchCodexAccount', () => codexRotation.switchAccount()),
     vscode.commands.registerCommand('aiAgentHub.refresh', async () => {
       watcher.dispose(); watcher = makeWatcher(); mdScanned.clear();
       await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: t('scanning') }, () => watcher.start());

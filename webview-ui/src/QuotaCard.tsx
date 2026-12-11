@@ -13,19 +13,26 @@ function resetIn(at: number, now: number) {
   return t('resetDays', { days: Math.floor(minutes / 1440), hours: Math.floor(minutes % 1440 / 60) });
 }
 
-export default function QuotaCard({ agent, quota, now, compact = false }: {
-  agent: AgentKind; quota?: Quota; now: number; compact?: boolean;
+export default function QuotaCard({ agent, quota, now, compact = false, accountTitle, checking, isActive, isDefault, onSelect }: {
+  agent: AgentKind; quota?: Quota; now: number; compact?: boolean; accountTitle?: string; checking?: boolean;
+  isActive?: boolean; isDefault?: boolean;
+  onSelect?: () => void;
 }) {
   const idle = !useActiveAgents().has(agent);
   return (
     <article className={cx('card quota-card', idle && 'agent-card-idle')}
       style={{ '--agent': idle ? 'var(--muted)' : AGENT_COLOR[agent] } as CSSProperties} title={quota?.note}>
       <div className="quota-head">
-        <strong><AgentBadge agent={agent} plain /></strong>
+        <strong className="ellipsis" title={accountTitle}>{accountTitle ?? <AgentBadge agent={agent} plain />}</strong>
         {!compact && quota?.plan && <span className="quota-plan">{quota.plan}</span>}
         {quota && <span className="quota-source">{quota.source === 'official' ? t('official') : t('estimated')}</span>}
       </div>
-      {!quota?.windows.length && <span className="muted small">{t('noQuota')}</span>}
+      {accountTitle && <div className="quota-account-status">
+        {isActive && <span className="quota-account-active">{t('activeCodexAccount')}</span>}
+        <span className="muted small">{isDefault ? t('defaultCodexAccount') : t('signedInCodexAccount')}</span>
+        {!isActive && onSelect && <button type="button" className="btn secondary sm" onClick={onSelect}>{t('useCodexAccount')}</button>}
+      </div>}
+      {!quota?.windows.length && <span className="muted small">{t(checking ? 'checkingCodexQuota' : 'noQuota')}</span>}
       {quota?.windows.map((window, index) => {
         const { usedPercent, tokens, resetsAt } = window;
         const pct = usedPercent == null ? undefined : Math.max(0, Math.min(100, usedPercent));

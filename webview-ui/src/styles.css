@@ -471,6 +471,8 @@ h1, h2 { margin: 0; font-weight: 600; }
 .quota-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .quota-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
 .quota-head { display: flex; align-items: center; gap: 8px; }
+.quota-section-actions, .quota-account-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.quota-account-active { color: var(--vscode-badge-foreground); background: var(--vscode-badge-background); border-radius: 4px; padding: 2px 6px; font-size: 11px; }
 .quota-plan { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); text-transform: uppercase; }
 .quota-row { display: flex; flex-direction: column; gap: 4px; }
 .quota-row-top { display: flex; justify-content: space-between; font-size: 12px; }

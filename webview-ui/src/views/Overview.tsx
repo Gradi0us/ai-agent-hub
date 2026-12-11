@@ -1,6 +1,7 @@
 import { getLocale, t } from '../i18n';
 import { useMemo, useState } from 'react';
 import type { AgentKind, Project, Session } from '../types';
+import { post } from '../vscode';
 import QuotaCard from '../QuotaCard';
 import AgentActivity from '../AgentActivity';
 import { useActiveAgents } from '../activityState';
@@ -28,11 +29,27 @@ export default function Overview({ live }: { live: Session[] }) {
         <Kpi icon="credit-card" label={t('costToday')} value={st.costToday} format={fmtCost} spark={series('cost')} />
       </div>
 
-      {(snap.quotas?.length ?? 0) > 0 && (
-        <Section title={t('quota')} icon="dashboard" right={<span className="muted small">{t('quotaWindows')}</span>}>
-          <div className="quota-grid">{snap.quotas.map(q => <QuotaCard key={q.agent} agent={q.agent} quota={q} now={now} />)}</div>
-        </Section>
-      )}
+      <Section title={t('quota')} icon="dashboard" right={
+        <div className="quota-section-actions">
+          <button type="button" className="btn secondary sm" onClick={() => post({ type: 'switchCodexAccount' })}>
+            {t('switchCodexAccount')}
+          </button>
+          <button type="button" className="btn secondary sm" onClick={() => post({ type: 'openCodexAccounts' })}>
+            {t('manageCodexAccounts')}
+          </button>
+        </div>
+      }>
+        <div className="quota-grid">
+          {snap.quotas.filter(q => q.agent !== 'codex' || !snap.codexAccounts?.length).map(q => (
+            <QuotaCard key={q.agent} agent={q.agent} quota={q} now={now} />
+          ))}
+          {snap.codexAccounts?.map((account, index) => (
+            <QuotaCard key={index} agent="codex" quota={account.quota} now={now}
+              accountTitle={account.title} checking={account.checking} isActive={account.isActive} isDefault={account.isDefault}
+              onSelect={() => post({ type: 'switchCodexAccount', accountId: account.accountId })} />
+          ))}
+        </div>
+      </Section>
 
       {waiting.length > 0 && <WaitingStrip sessions={waiting} />}
 

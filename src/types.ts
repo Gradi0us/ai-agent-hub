@@ -92,7 +92,18 @@ export interface ParseResult {
 /** One billed model response. tokens = input+output+cacheWrite (cache reads excluded); id dedupes across files. */
 export interface UsageEntry { at: number; tokens: number; cost: number; id?: string; }
 
+export interface CodexAccountSummary {
+  accountId: string;
+  title: string;
+  signedIn: boolean;
+  isDefault?: boolean;
+  isActive?: boolean;
+  checking?: boolean;
+  quota?: Quota;
+}
+
 export interface Snapshot {
+  codexAccounts?: CodexAccountSummary[];
   generatedAt: number;
   projects: Project[];
   sessions: Session[];
@@ -117,6 +128,8 @@ export type ToWebview =
 export type FromWebview =
   | { type: 'ready' }
   | { type: 'refresh' }
+  | { type: 'openCodexAccounts' }
+  | { type: 'switchCodexAccount'; accountId?: string }
   | { type: 'openFile'; path: string; line?: number }
   | { type: 'previewMarkdown'; path: string }
   | { type: 'getSessionEvents'; sessionId: string }

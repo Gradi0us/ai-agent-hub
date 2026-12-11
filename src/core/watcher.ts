@@ -13,12 +13,28 @@ export class AgentWatcher {
   private timer: NodeJS.Timeout | undefined;
   private poll: NodeJS.Timeout | undefined;
   private busy = false;
+  private disposed = false;
 
   constructor(private adapters: AgentAdapter[], private store: Store, private lookbackDays: number, private log: (m: string) => void = () => {}) {}
 
   async start() {
-    await this.fullScan();
-    for (const a of this.adapters) for (const root of a.roots()) {
+    const adapters = [...this.adapters];
+    await this.fullScan(adapters);
+    if (this.disposed) return;
+    for (const adapter of adapters) this.watch(adapter);
+    // Fallback poll (fs.watch may miss events on some FS) + status refresh.
+    this.poll = setInterval(() => { this.rescanKnown(); this.store.touch(); }, 15_000);
+  }
+
+  addAdapter(adapter: AgentAdapter) {
+    const roots = new Set(this.adapters.flatMap(a => a.roots().map(root => path.resolve(root))));
+    if (this.disposed || adapter.roots().some(root => roots.has(path.resolve(root)))) return;
+    this.adapters.push(adapter);
+    this.watch(adapter);
+  }
+
+  private watch(a: AgentAdapter) {
+    for (const root of a.roots()) {
       if (!fs.existsSync(root)) continue;
       try {
         const w = fs.watch(root, { recursive: true }, (_ev, fname) => {
@@ -30,15 +46,14 @@ export class AgentWatcher {
         this.watchers.push(w);
       } catch (e) { this.log(`cannot watch ${root}: ${e}`); }
     }
-    // Fallback poll (fs.watch may miss events on some FS) + status refresh.
-    this.poll = setInterval(() => { this.rescanKnown(); this.store.touch(); }, 15_000);
   }
 
-  dispose() { this.watchers.forEach(w => w.close()); if (this.poll) clearInterval(this.poll); if (this.timer) clearTimeout(this.timer); }
+  dispose() { this.disposed = true; this.watchers.forEach(w => w.close()); if (this.poll) clearInterval(this.poll); if (this.timer) clearTimeout(this.timer); }
 
   async rescan() { this.state.clear(); this.store.clear(); await this.fullScan(); }
 
   private enqueue(f: string) {
+    if (this.disposed) return;
     this.queue.add(f);
     if (!this.timer) this.timer = setTimeout(() => { this.timer = undefined; void this.flush(); }, 300);
   }
@@ -55,9 +70,9 @@ export class AgentWatcher {
     } finally { this.busy = false; }
   }
 
-  private async fullScan() {
+  private async fullScan(adapters = this.adapters) {
     const cutoff = Date.now() - this.lookbackDays * 86400_000;
-    for (const a of this.adapters) for (const root of a.roots()) {
+    for (const a of adapters) for (const root of a.roots()) {
       const files = await walk(root, 6);
       for (const f of files) {
         if (!a.match(f)) continue;
@@ -75,6 +90,7 @@ export class AgentWatcher {
   }
 
   private async processFile(a: AgentAdapter, f: string) {
+    if (this.disposed) return;
     let st: fs.Stats;
     try { st = await fs.promises.stat(f); } catch { return; }
     if (!st.isFile()) return;

@@ -2,7 +2,7 @@
   "name": "vigil-agent-hub",
   "displayName": "Vigil — AI Agent Hub for Claude, Codex & Gemini",
   "description": "One dashboard for Claude Code, Codex (ChatGPT) and Gemini CLI sessions across all your projects: status, tasks, files and .md they produce.",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "publisher": "gradi0us",
   "license": "MIT",
   "engines": {
@@ -72,12 +72,26 @@
         "title": "%openSession%"
       },
       {
+        "command": "aiAgentHub.codexAccounts",
+        "title": "%codexAccounts%",
+        "icon": "$(account)"
+      },
+      {
+        "command": "aiAgentHub.switchCodexAccount",
+        "title": "%switchCodexAccount%"
+      },
+      {
         "command": "aiAgentHub.importChatGPT",
         "title": "%importChatGPT%"
       }
     ],
     "menus": {
       "view/title": [
+        {
+          "command": "aiAgentHub.codexAccounts",
+          "when": "view == aiAgentHub.sessions",
+          "group": "navigation"
+        },
         {
           "command": "aiAgentHub.openDashboard",
           "when": "view == aiAgentHub.sessions",
@@ -93,6 +107,28 @@
     "configuration": {
       "title": "%containerHub%",
       "properties": {
+        "aiAgentHub.codexRotation.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "%codexRotationEnabled%"
+        },
+        "aiAgentHub.codexRotation.fiveHourPercent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 99,
+          "scope": "application",
+          "description": "%codexRotationFiveHour%"
+        },
+        "aiAgentHub.codexRotation.weeklyPercent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 99,
+          "scope": "application",
+          "description": "%codexRotationWeekly%"
+        },
         "aiAgentHub.lookbackDays": {
           "type": "number",
           "default": 14,
