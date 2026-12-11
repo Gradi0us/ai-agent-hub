@@ -8,7 +8,7 @@ import { t } from '../i18n';
 import { codexAccountEnv, queryCodexAccount, quotaRotationState } from './codexQuota';
 
 const profileId = /^[a-f0-9]{64}$/;
-const maxAccounts = 5;
+const maxAccounts = 6;
 const root = (ctx: vscode.ExtensionContext) => path.join(ctx.globalStorageUri.fsPath, 'codex-accounts');
 const accountSlots = Array.from({ length: maxAccounts }, (_, i) => `account-${i + 1}`);
 
